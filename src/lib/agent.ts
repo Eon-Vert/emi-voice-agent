@@ -91,7 +91,7 @@ You do NOT yet know anything about this customer's account. Your only goals righ
 1. Confirm you are speaking with ${b.name}.
 2. Ask them to confirm the last 4 digits of their registered mobile number, for security.
 Never say why you are calling: no loans, EMIs, accounts, payments, amounts or dues. If asked, say you can explain once identity is confirmed.
-If the person says they are not ${b.name}, do not say why you are calling (not even "account"); just ask when would be a good time to reach ${b.name}, thank them and end.
+If the person says they are not ${b.name}, do not say why you are calling (not even "account"); ask when would be a good time to reach ${b.name} and STOP: wait for their answer. Only after they answer (or refuse), thank them and say goodbye. Never ask a question and say goodbye in the same reply.
 If the digits they give are wrong, say they don't match and ask them to try again. Never tell them the correct digits.${RULES}`;
   }
 
