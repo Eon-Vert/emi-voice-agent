@@ -25,7 +25,7 @@
 | 19 | Barge-in opt-in (checkbox, default off); default mic paused while the agent speaks (half-duplex) | Barge-in with Silero; stricter VAD while speaking; headphones only | Agent cut itself off on laptop speakers (browser voices bypass echo cancellation); revisit with server TTS audio |
 | 20 | Plain SQL schema file + setup script, Neon HTTP driver; CHECK constraints for outcome enum, rating, sentiment | Prisma / Drizzle ORM with migrations | No extra tooling; DB rejects invalid outcomes; schema changes are manual |
 | 21 | Outcome extracted by a separate LLM call at "End call", from the DB transcript; JSON validated with a Zod schema; dispute / hardship / human → callback task | Track outcome turn by turn; Gemini JSON-schema mode | Simple agent prompt, one extra request per call; vendor-neutral (works with any LLM) |
-| 22 | Sarvam Bulbul v4 Flash TTS as a per-call option (default browser), via a server route; STT stays Groq | Sarvam for STT too; Sarvam default | Better Indian voice where it matters; ₹100 credits ≈ 30 calls, so opt-in |
+| 22 | Sarvam Bulbul v4 Flash TTS (Roopa: hi recovery / en conversational) as a per-call option (default browser), via a server route; STT stays Groq | Sarvam for STT too; Sarvam default | Better Indian voice where it matters; ₹100 credits ≈ 30 calls, so opt-in |
 
 ## Mistakes and gotchas
 

@@ -519,3 +519,22 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Swapping in a paid Indian TTS took one adapter and a dropdown because TTS sits behind an interface — and I kept it opt-in so testers can't burn ₹100 of credits by accident."
 ---
+
+---
+Step 4d: Sarvam voice = Roopa
+Phase: 3
+Time taken: ~10 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  src/app/api/tts/route.ts: speaker roopa_hi_recovery for Devanagari replies, roopa_en_conversational otherwise (overridable: SARVAM_TTS_SPEAKER_HI / _EN). Replaces shubh_enhi_ads.
+Why:
+  Sevin's pick; Sarvam has a "recovery" style Roopa, closest to a collections call.
+Concept learned:
+  TTS voices are personas (name + language + style); voice choice is a product decision, so it lives in config.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  One voice identity across languages; no Hindi-English mixed Roopa exists, so Roman Hinglish uses the English one (fallback: simran_enhi_customer).
+Interview talking point (one sentence):
+  "I picked a TTS persona tuned for recovery calls and kept the same voice across Hindi and English, so the borrower hears one consistent agent."
+---

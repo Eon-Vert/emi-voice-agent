@@ -9,14 +9,16 @@ export async function POST(request: Request) {
   const apiKey = process.env.SARVAM_API_KEY;
   if (!apiKey) return Response.json({ error: "Sarvam voice isn't set up (SARVAM_API_KEY missing)." }, { status: 503 });
 
+  const hindi = /[ऀ-ॿ]/.test(text); // same Devanagari rule as the browser voice
   const res = await fetch("https://api.sarvam.ai/text-to-speech", {
     method: "POST",
     headers: { "Content-Type": "application/json", "api-subscription-key": apiKey },
     body: JSON.stringify({
       text,
-      language_code: /[ऀ-ॿ]/.test(text) ? "hi-IN" : "en-IN", // same Devanagari rule as the browser voice
+      language_code: hindi ? "hi-IN" : "en-IN",
       model: "bulbul:v4-flash",
-      speaker: process.env.SARVAM_TTS_SPEAKER ?? "shubh_enhi_ads", // Hindi-English voice; must be passed explicitly
+      // Roopa: "recovery" style for Hindi, conversational for English / Roman Hinglish. Must be passed explicitly.
+      speaker: hindi ? (process.env.SARVAM_TTS_SPEAKER_HI ?? "roopa_hi_recovery") : (process.env.SARVAM_TTS_SPEAKER_EN ?? "roopa_en_conversational"),
       output_audio_codec: "mp3", // ~10x smaller than wav
     }),
   });
