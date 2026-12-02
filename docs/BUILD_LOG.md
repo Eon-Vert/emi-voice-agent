@@ -829,3 +829,26 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "When Gemini's free tier rate-limits mid-call, the same turn is answered by Groq in under a second, and the turn log shows which model replied, because every vendor sits behind one interface and the compliance guards run on every reply."
 ---
+
+---
+Step 3: Monitoring — /api/health + a GitHub Actions check (manual for now, hourly alert ready to switch on)
+Phase: 5
+Time taken: ~25 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  Checked docs.github.com Actions billing (3 Dec 2026): GitHub Free = $12/month of included compute for private repos; ubuntu-slim runner $0.002/min; no card on file → blocked at the limit, never charged. Hourly check ≈ $1.50/month.
+  src/app/api/health/route.ts (behind the password): DB (today's usage + AI turns and backup-LLM turns in 24 h), Gemini and Groq reachability via their model-info endpoints (no generation quota spent), time per check. 503 if anything is down; warnings if a daily cap is ≥ 80% used or the backup answered > 20% of AI turns (Gemini quietly failing). One JSON "health" log line per check.
+  src/lib/quota.ts: export DEFAULTS and limit() for the health check.
+  .github/workflows/monitor.yml: manual "Run workflow" button only (Sevin: not worth the free Actions allowance before testers); the hourly schedule is one line to add back; logs in with repo secret SITE_PASSWORD, fails the run on non-200 or any warning. Once scheduled, a failed run = email to the account that last changed the schedule.
+  Local live checks: healthy → 200 (DB 668 ms, Gemini 343 ms, Groq 462 ms); no cookie → 401; wrong Gemini key → 503 with "HTTP 400". tsc ✓, lint ✓, build ✓.
+Why:
+  Before this we learned something was broken only when a tester said so. Now a broken key, a DB outage, a quota near its cap or a silently failing primary LLM produces an email within the hour.
+Concept learned:
+  Uptime monitoring = a synthetic check from outside, on a schedule, that alerts on failure. Health checks should be cheap (no paid/quota calls) and test dependencies, not just "the server answers". "Degraded" (warnings) is different from "down" (503).
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  GitHub Actions (manual now, cron later) + GitHub's failure email instead of UptimeRobot / Better Stack / Vercel Cron: no new account, the check lives in the repo; GitHub can delay scheduled runs and the email only goes to one account. Vercel Cron on Hobby runs only once a day.
+Interview talking point (one sentence):
+  "An hourly synthetic check tests the database and both AI vendors without spending quota, and alerts not only when something is down but when a daily cap is 80% used or the backup model is quietly answering most calls."
+---

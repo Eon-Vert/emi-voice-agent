@@ -2,7 +2,7 @@ import { sql } from "@/lib/db";
 
 // Daily caps, below the free tiers so testers can't exhaust them (Sevin keeps the headroom).
 // Gemini 3.5 Flash Lite: 500 req/day · Groq Whisper: 2,000 req/day · Sarvam: ₹100 credits ≈ 50K characters.
-const DEFAULTS = { conversation: 40, llm: 400, stt: 1500, sarvam_chars: 5000 } as const;
+export const DEFAULTS = { conversation: 40, llm: 400, stt: 1500, sarvam_chars: 5000 } as const;
 export type QuotaKind = keyof typeof DEFAULTS;
 
 export const QUOTA_MESSAGES: Record<QuotaKind, string> = {
@@ -17,7 +17,7 @@ export function quotaResponse(kind: QuotaKind) {
   return Response.json({ error: QUOTA_MESSAGES[kind], limit: kind }, { status: 429 });
 }
 
-function limit(kind: QuotaKind) {
+export function limit(kind: QuotaKind) {
   return Number(process.env[`DAILY_CAP_${kind.toUpperCase()}`] ?? DEFAULTS[kind]);
 }
 

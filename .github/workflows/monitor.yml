@@ -1,0 +1,21 @@
+# Uptime check of the live site, manual only for now ("Run workflow" on the Actions tab; ~1 min of the free allowance per run).
+# To make it an hourly alert, add back under `on:`  schedule: [{ cron: "17 * * * *" }]  (~$1.50 of the $12/month free Actions allowance;
+# a failed scheduled run emails the account that last changed the schedule). Needs repo secret SITE_PASSWORD.
+name: monitor
+on:
+  workflow_dispatch: # "Run workflow" button
+jobs:
+  health:
+    runs-on: ubuntu-slim
+    timeout-minutes: 3
+    steps:
+      - name: Check /api/health
+        env:
+          SITE_PASSWORD: ${{ secrets.SITE_PASSWORD }}
+          URL: https://emi-voiceagent.vercel.app
+        run: |
+          curl -sf -c jar -o /dev/null --data-urlencode "password=$SITE_PASSWORD" "$URL/api/login" || { echo "login failed"; exit 1; }
+          code=$(curl -s -b jar -o health.json -w '%{http_code}' "$URL/api/health")
+          cat health.json; echo
+          [ "$code" = 200 ] || { echo "::error::health returned $code"; exit 1; }
+          if grep -q '"warnings":\[\]' health.json; then echo "healthy"; else echo "::error::warnings present"; exit 1; fi
