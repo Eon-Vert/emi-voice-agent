@@ -627,3 +627,23 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Before inviting testers I capped usage, linked every rating to its transcript and outcome, and wrote the SQL to read results, so the beta produces analysable data instead of anecdotes."
 ---
+
+---
+Step 1: Compliance map with official sources
+Phase: 4
+Time taken: ~20 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  Checked RBI, TRAI and MeitY sources; wrote docs/COMPLIANCE.md: rule → source (circular no., para, URL) → where it is or will be enforced.
+Why:
+  PLAN.md: show where each rule is enforced in code; the map decides Phase 4's build steps.
+Concept learned:
+  RBI Responsible Business Conduct Directions 2026 (in force 1 Jan 2027): 8 am–7 pm, debt discussed only with borrower/guarantor, no harsh practices, calls logged + recorded 6 months.
+  EMI reminders are service calls → 1600 series on DLT, not covered by DND. No Indian rule mandates AI disclosure (best practice). DPDP duties start 13 May 2027.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Demo mode: rules that only make sense for real calls (calling hours, frequency, 1600 numbers) are checked and shown, not enforced, so HR can demo at any hour (Sevin's requirement).
+Interview talking point (one sentence):
+  "I mapped each RBI, TRAI and DPDP rule to the exact line of code that enforces it — and where a rule only applies to real phone calls, the demo shows 'a real call would be blocked here' instead of blocking the reviewer."
+---
