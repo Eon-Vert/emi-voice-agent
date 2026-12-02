@@ -791,7 +791,7 @@ What I did (exact commands, files created, settings changed):
   db/schema.sql: turns gets decision, model, stt_ms, llm_ms (ALTER … ADD COLUMN IF NOT EXISTS). `npm run db:setup` ✓ (columns added on Neon).
   src/lib/db.ts: saveTurn stores those on the assistant row. /api/chat and /api/turn pass them and call logTurn.
   Saving moved off the critical path: the conversation id is now made in code (crypto.randomUUID; new call → new id), and the DB save runs in Next.js after(), once the reply is sent. saveTurn only writes to an open conversation of the same borrower (id comes from the browser).
-  tsc ✓, lint ✓, tests 18/18 ✓, next build ✓. Local live check blocked: Node on the Mac couldn't resolve Neon's hostname (DNS), so verify on Vercel after push.
+  tsc ✓, lint ✓, tests 18/18 ✓, next build ✓. Local live check blocked: Node on the Mac couldn't resolve Neon's hostname (DNS), verified on Vercel after push instead: reply returned, then the turn appeared in Neon with decision=opening ✓ (test row deleted).
 Why:
   To debug a bad call or prove a latency number we need, per turn, what was decided and how long each hop took, stored next to the transcript. It is also the baseline for later steps (fallbacks, load test, cost).
 Concept learned:
