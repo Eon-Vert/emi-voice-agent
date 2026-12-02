@@ -10,7 +10,8 @@
     "test": "node --test --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/*.test.mjs",
     "db:setup": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/db-setup.ts",
     "db:retention": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/retention.ts",
-    "cost": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/cost.ts"
+    "cost": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/cost.ts",
+    "load": "node --env-file=.env.local --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/load.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",

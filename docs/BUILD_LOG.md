@@ -923,3 +923,29 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "A voice collections call costs about ₹1.7 at 100K calls a month, and 87% of that is text-to-speech, not the LLM, so the cost lever is shorter replies and TTS pricing, not a cheaper model."
 ---
+
+---
+Step 7: Concurrency and load test (live site, within free tiers)
+Phase: 5
+Time taken: ~25 min
+Cost: ₹0 (Sevin approved the spend first: 10 of 40 daily calls, ~40 of 400 daily AI requests, ≤30 Gemini + ≤30 Groq requests)
+What I did (exact commands, files created, settings changed):
+  scripts/load.ts + `npm run load -- <url> <conversations> <turns> <healthChecks>`: phase A = parallel /api/health (no AI quota); phase B = N text conversations started at the same moment (opening + up to 3 caller turns each, signed history, real borrowers); prints p50/p95/max per request type, errors, which model answered, rule decisions; deletes its test conversations afterwards.
+  Ran: `npm run load -- https://emi-voiceagent.vercel.app 10 3 30`.
+Results (3 Dec 2026):
+  health ×30 at once: 30/30 ok · p50 2.9 s · p95 3.0 s
+  opening ×10 at once (no AI): 10/10 ok · p50 1.5 s
+  AI turns ×30 (10 calls × 3): 30/30 ok · p50 1.5 s · p95 1.9 s · max 2.1 s
+  Models: Gemini 21, Groq backup 9 → Gemini's 15 requests/minute limit was hit and the step-2 fallback answered the rest; no caller saw an error.
+  10 conversations finished in 7.1 s wall time. 10/10 test conversations deleted.
+Why:
+  PLAN: concurrency + a load test within free limits. Proves the fallback under real pressure and finds the bottleneck before testers do.
+Concept learned:
+  Throughput limits stack: the tightest one wins (here Gemini 15 RPM). p95 matters more than the average for voice. A load test is also a failover test. Serverless scales the web tier for free; the vendors' rate limits and the database distance don't scale with it.
+What went wrong and how I fixed it:
+  Nothing failed. Finding: an opening line that calls no AI still takes 1.5 s. It does ~4 sequential database round trips (two quota upserts, the per-visitor cap, the call-policy query) and the Vercel functions most likely run in the US (default region) while Neon is in Singapore (ap-southeast-1), so each trip crosses the Pacific. Health checks are slow for the same reason. Not fixed in this step (see follow-up).
+Decision made and the trade-off:
+  Text-only load test (no STT) to save Groq audio quota; voice adds ~0.3–1 s of STT per turn. 10 parallel calls is the realistic ceiling on free tiers: beyond ~15 AI turns/minute the backup carries the overflow, and Groq's 8K tokens/minute limits that to a few more turns/minute.
+Interview talking point (one sentence):
+  "I load-tested 10 simultaneous calls on free tiers: every turn succeeded at a 1.9 s p95 because the primary LLM's rate limit spilled 30% of turns onto the backup automatically, and the test exposed a US-to-Singapore database hop as the next latency fix."
+---

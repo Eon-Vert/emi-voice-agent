@@ -40,6 +40,7 @@
 | 34 | Security: HMAC-signed conversation history; 10 wrong passwords/day per visitor then locked; 150 AI turns/day per visitor (salted IP hash in usage table); prompt rule against caller instructions; basic security headers | Server-side history from DB; per-user accounts / Upstash rate limiter; CAPTCHA | ₹0, no new service, stateless kept; shared networks share a cap; password rotation ends live calls |
 | 35 | Admin: /admin behind SITE_PASSWORD + ADMIN_PASSWORD (8 h cookie, same lockout); borrowers moved to the DB (code list = seed only); Server Action re-checks auth and validates with Zod | Neon console / Retool; admin framework; per-admin accounts | ₹0, no new service; no per-admin identity or edit audit trail; no delete |
 | 36 | Cost measured by a read-only script over real calls (npm run cost) + docs/COST.md; tokens/audio estimated from text | Spreadsheet estimate; log exact usage per turn now | Re-runnable on Phase 6 data; ±estimates until usageMetadata and clip length are logged |
+| 37 | Load test: text-only script against the live site (10 parallel calls × 3 turns + 30 parallel health checks), cleans up after itself | k6 / Artillery; voice load test | No new tool, saves STT quota; doesn't measure STT under load. Result: 30/30 ok, p95 1.9 s, 9/30 on the Groq backup |
 
 ## Mistakes and gotchas
 
