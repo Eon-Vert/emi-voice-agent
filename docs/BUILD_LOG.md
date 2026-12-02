@@ -901,3 +901,25 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "The admin view shows every call turn by turn with which rule decided each reply and how long the LLM took, and borrower profiles are edited behind a second password with server-side validation."
 ---
+
+---
+Step 6: Cost per conversation, by component, free vs paid at scale
+Phase: 5
+Time taken: ~30 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  Checked official prices (3 Dec 2026): Gemini 3.5 Flash-Lite $0.30/$2.50 per 1M tokens; Groq gpt-oss-120b $0.33/$0.71; Groq whisper-large-v3 $0.111/hour with a 10 s minimum per request; Sarvam STT ₹0.49/min, Bulbul V4 Flash ₹2/1K chars; Vercel Pro $20/month; Neon Launch $0.106/CU-hour.
+  scripts/cost.ts + `npm run cost`: reads real calls (read-only), rebuilds what each LLM call was sent (system prompt + history), estimates tokens, caller audio and agent characters, prints cost per call per component.
+  docs/COST.md: usage per call, price list with sources, per-component cost, 1,000 vs 100,000 calls/month, free-tier ceiling, cost levers, known estimates.
+  Result (7 calls): ₹0.24/call on today's stack paid; ₹1.66/call with Sarvam voice both ways (TTS ₹1.45 = 87%); all-in ~₹4.7/call at 1K calls/month, ~₹1.7 at 100K. Free tier ≈ 97 calls/day (Gemini 500 RPD ÷ 5.1 LLM calls per call). tsc ✓, lint ✓.
+Why:
+  PLAN: cost per conversation by component, free vs paid at scale — the number a business asks first.
+Concept learned:
+  Unit economics: variable cost per call + fixed cost spread over volume. Voice output, not the LLM, dominates; LLM input grows every turn because the whole history is re-sent; billing minimums (Groq's 10 s) make short turns expensive.
+What went wrong and how I fixed it:
+  First run priced STT on spoken seconds; Groq's docs say each request is billed as at least 10 s, which made STT ~3.6× higher. Fixed in the script.
+Decision made and the trade-off:
+  Script over the real DB instead of a spreadsheet of guesses: re-runnable after Phase 6 with more calls; tokens and audio length are still estimated from text (exact needs usage logging).
+Interview talking point (one sentence):
+  "A voice collections call costs about ₹1.7 at 100K calls a month, and 87% of that is text-to-speech, not the LLM, so the cost lever is shorter replies and TTS pricing, not a cheaper model."
+---
