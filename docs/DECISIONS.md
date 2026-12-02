@@ -41,3 +41,4 @@
 - Whisper invents text on silence/noise ("Thank you.", echoes of the prompt). Filter non-speech before STT; never send it a vocabulary prompt you would mind seeing in a transcript.
 - Browser speechSynthesis is played by the OS, so Chrome echo cancellation can't remove it from the mic: no reliable barge-in without headphones.
 - Measured latency (2 Dec 2026, live, turn-by-turn): ~2.4 s from end of speech to first sound; biggest hops: 0.8 s silence wait, ~1 s LLM.
+- Hindi speakers read phone numbers in pairs ("सतहत्तर अट्ठासी" = 77 88); Whisper garbles these every time (live test, 2 Dec 2026), so voice identity checks fail for them. Known gap, left open to avoid cost; fix = Sarvam Saaras STT + Hindi 11–99 words. Workaround: type the digits.
