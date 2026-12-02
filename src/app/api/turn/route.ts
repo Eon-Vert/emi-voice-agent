@@ -1,0 +1,36 @@
+import { NextResponse } from "next/server";
+import { findBorrower } from "@/lib/borrowers";
+import { getSTT } from "@/lib/stt";
+import { agentReply, errorResponse, isValidHistory, MAX_MESSAGES } from "@/lib/turn";
+
+const MAX_BYTES = 2_000_000; // ~1 min of compressed audio; under Vercel's 4.5 MB body limit
+
+// One voice turn: audio → STT → agent → { transcript, reply, timings }.
+// Form fields: audio (file), borrowerId, history (JSON array of earlier messages).
+export async function POST(request: Request) {
+  const form = await request.formData().catch(() => null);
+  const audio = form?.get("audio");
+  const borrower = findBorrower(String(form?.get("borrowerId") ?? ""));
+  let history: unknown = null;
+  try {
+    history = JSON.parse(String(form?.get("history") ?? "[]"));
+  } catch {}
+  const audioOk = audio instanceof Blob && audio.size > 0 && audio.size <= MAX_BYTES;
+  // Leave room for the new user + assistant messages.
+  if (!audioOk || !borrower || !isValidHistory(history) || history.length > MAX_MESSAGES - 2) {
+    return NextResponse.json({ error: "Bad request" }, { status: 400 });
+  }
+
+  try {
+    const t0 = Date.now();
+    const transcript = await getSTT().transcribe(audio);
+    const t1 = Date.now();
+    // Silence or noise: don't spend an LLM call, ask the browser to listen again.
+    if (!transcript) return NextResponse.json({ transcript: "", reply: "", timings: { sttMs: t1 - t0, llmMs: 0 } });
+    const result = await agentReply(borrower, [...history, { role: "user", text: transcript.slice(0, 1000) }]);
+    return NextResponse.json({ transcript, ...result, timings: { sttMs: t1 - t0, llmMs: Date.now() - t1 } });
+  } catch (e) {
+    const { body: err, status } = errorResponse(e);
+    return NextResponse.json(err, { status });
+  }
+}

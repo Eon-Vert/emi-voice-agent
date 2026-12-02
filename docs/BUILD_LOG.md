@@ -246,3 +246,24 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "My first test turned 'EMI' into 'Miami', which is why I'd judge STT vendors on our own Hinglish call recordings, not on benchmark numbers."
 ---
+
+---
+Step 3: /api/turn voice route (audio → STT → agent)
+Phase: 2
+Time taken: ~30 min
+Cost: ₹0 (4 Gemini + 3 Groq free requests)
+What I did (exact commands, files created, settings changed):
+  src/lib/turn.ts (shared: history validation, identity re-check + LLM call, friendly errors), src/app/api/chat/route.ts (now uses it),
+  src/app/api/turn/route.ts (form upload: audio + borrowerId + history → transcript, reply, timings), Whisper vocabulary prompt in groq.ts.
+  Tested locally: "EMI" now transcribed correctly; spoken "seven seven eight eight" → verified b2, Hinglish EMI reply; STT 282 ms + LLM 1,040 ms; no audio → 400; text chat unchanged.
+Why:
+  One server hop per spoken turn, reusing the exact same identity guardrail as text chat.
+Concept learned:
+  Latency budget is the sum of hops; refactoring shared logic so two entry points can't drift apart; skip the LLM on empty transcripts to save quota.
+What went wrong and how I fixed it:
+  Nothing new; the step 2 "Miami" error fixed by the vocabulary prompt.
+Decision made and the trade-off:
+  STT + LLM in one route (one upload, one round trip) over two browser calls (extra ~100–300 ms India↔Vercel).
+Interview talking point (one sentence):
+  "Server-side, a turn is already ~1.3 s (STT 0.3 + LLM 1.0), so the <1 s target needs streaming and overlap, not just faster vendors."
+---

@@ -1,0 +1,37 @@
+import { buildSystemPrompt, LOCKED_REPLY, verificationState } from "@/lib/agent";
+import type { Borrower } from "@/lib/borrowers";
+import { getLLM, type ChatMessage } from "@/lib/llm";
+
+export const MAX_MESSAGES = 40;
+export const MAX_CHARS = 1000;
+
+// Validate a conversation sent by the browser (trust boundary).
+export function isValidHistory(history: unknown): history is ChatMessage[] {
+  return (
+    Array.isArray(history) &&
+    history.length <= MAX_MESSAGES &&
+    history.every(
+      (m) => (m?.role === "user" || m?.role === "assistant") && typeof m.text === "string" && m.text.length <= MAX_CHARS,
+    )
+  );
+}
+
+// One agent turn, shared by text chat and voice: re-check identity, then ask the LLM.
+export async function agentReply(borrower: Borrower, messages: ChatMessage[]) {
+  const state = verificationState(messages, borrower.phoneLast4);
+  if (state.locked) return { reply: LOCKED_REPLY, ...state };
+  // Gemini needs a user turn first; this fake one makes the agent open the call.
+  const withOpening: ChatMessage[] = [{ role: "user", text: "[Call connected. Greet the customer.]" }, ...messages];
+  const reply = await getLLM().reply(buildSystemPrompt(borrower, state), withOpening);
+  return { reply, ...state };
+}
+
+// Turn a vendor error into a message the user can act on.
+export function errorResponse(e: unknown) {
+  console.error(e);
+  const rateLimited = String(e).includes(" 429");
+  return {
+    body: { error: rateLimited ? "AI is busy (free-tier limit). Wait a minute and retry." : "AI call failed. Try again." },
+    status: rateLimited ? 429 : 502,
+  };
+}

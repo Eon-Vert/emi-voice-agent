@@ -13,6 +13,8 @@ export function groqSTT(): SpeechToText {
       form.append("file", audio, "turn.webm");
       form.append("model", model);
       if (language) form.append("language", language); // e.g. "en" or "hi"; omit = auto-detect
+      // Vocabulary hint: Whisper spells these right more often when it has seen them (fixes "EMI" → "Miami").
+      form.append("prompt", "EMI reminder call. EMI, NACH, auto-debit, lakh, rupees, loan, Lumen Finance.");
       const res = await fetch("https://api.groq.com/openai/v1/audio/transcriptions", {
         method: "POST",
         headers: { Authorization: `Bearer ${apiKey}` },
