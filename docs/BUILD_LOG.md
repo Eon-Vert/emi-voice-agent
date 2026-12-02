@@ -973,3 +973,23 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "A load test showed an AI-free turn taking 1.5 s; the response header revealed the server was in Virginia and the database in Singapore, and a one-line region change halved AI-turn latency to 0.8 s."
 ---
+
+---
+Step 8: Written path to real-time streaming and real phone calls
+Phase: 5
+Time taken: ~25 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  docs/REALTIME_AND_PHONE.md: streaming architecture (long-running WebSocket call server, streaming STT with endpointing, token-streamed LLM spoken sentence by sentence, streaming TTS, barge-in, guards per sentence), what changes vs stays, latency budget (≈ 0.9–1.1 s), telephony comparison, Indian rules with real calls, cost per 3-minute call, phased plan.
+  Checked (3 Dec 2026): Plivo India ₹0.38/min outbound (30 s pulse), audio streaming included, number ₹200/month, AMD and recording free, $10 free credit; Twilio India $0.0496/min to mobile; Exotel quote-only; TRAI 1600 series for banks (1 Jan 2026) and other regulated entities (phased, early 2026) per ET BFSI.
+Why:
+  PLAN: a written path to streaming and phone calls. The real product is a phone call, and an interviewer will ask how this becomes one.
+Concept learned:
+  Serverless can't hold a call's audio connection; real-time voice needs a long-running server. Latency comes from waiting for whole things (whole clip, whole reply); streaming overlaps the steps. Output guards must move from whole replies to sentences.
+What went wrong and how I fixed it:
+  Plivo's old pricing URL 404'd; found the current page (plivo.com/voice/pricing/in).
+Decision made and the trade-off:
+  Plivo over Twilio (≈ 11× cheaper per minute in India, streaming included) and Exotel (no public price). Sentence-level guards add a little delay to each sentence but keep "never say a threat or leak" true while streaming.
+Interview talking point (one sentence):
+  "Going from browser turns to real calls means a WebSocket call server with streaming STT, LLM and TTS overlapping to get under a second, sentence-level compliance guards, and a lender-owned 1600 number, for roughly ₹4 per 3-minute call."
+---
