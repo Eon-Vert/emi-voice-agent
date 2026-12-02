@@ -132,3 +132,25 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I verify every vendor key with a raw API call before writing code, so failures split cleanly into 'vendor/quota' vs 'my code'."
 ---
+
+---
+Step 1: Password gate
+Phase: 1
+Time taken: ~30 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  Created src/proxy.ts (server check before every request), src/lib/auth.ts (cookie fingerprint),
+  src/app/api/login/route.ts (checks password, sets cookie), src/app/login/page.tsx (login form).
+  Tested: npm run build; curl checks — no cookie → /login, wrong password → error, right password → httpOnly cookie → 200, /api/* without cookie → 401.
+Why:
+  The site will call a paid-quota LLM; only I (and interviewers I share the password with) should reach it.
+Concept learned:
+  Proxy (formerly "middleware") runs on the server before any page; httpOnly cookies can't be read by browser JavaScript;
+  store a hash, not the secret; constant-time comparison; 303 redirect after a form POST.
+What went wrong and how I fixed it:
+  Build failed: Next 16 wouldn't prerender /login because it reads the URL (?error=1). Wrapped that part in <Suspense>.
+Decision made and the trade-off:
+  One shared password + cookie over real user accounts (Clerk/Auth.js): ~60 lines, no vendor, but no per-user identity or logout yet.
+Interview talking point (one sentence):
+  "The whole app sits behind a server-side gate: the password never reaches the browser, and the cookie is an httpOnly hash that becomes invalid the moment I rotate the password."
+---
