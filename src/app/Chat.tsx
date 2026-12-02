@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createListener } from "@/lib/voice/listen";
+import { browserTTS } from "@/lib/tts/browser";
 
 type Msg = { role: "user" | "assistant"; text: string };
 type BorrowerOption = { id: string; name: string; scenario: string; phoneLast4: string; language: string };
@@ -13,7 +14,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
   const [status, setStatus] = useState({ verified: false, locked: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [voice, setVoice] = useState<"off" | "listening" | "thinking">("off");
+  const [voice, setVoice] = useState<"off" | "listening" | "thinking" | "speaking">("off");
   const [lastTimings, setLastTimings] = useState("");
   const stopRef = useRef<AbortController | null>(null);
   const historyRef = useRef<Msg[]>([]);
@@ -33,7 +34,15 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
     }
     const stop = new AbortController();
     stopRef.current = stop;
+    const tts = browserTTS(); // one vendor today; a picker comes with the second
+    stop.signal.addEventListener("abort", () => tts.stop());
     try {
+      // Say the agent's latest line first (e.g. the greeting from Start call), then take turns.
+      const last = historyRef.current.at(-1);
+      if (last?.role === "assistant") {
+        setVoice("speaking");
+        await tts.speak(last.text);
+      }
       while (!stop.signal.aborted) {
         setVoice("listening");
         const heard = await listener.nextTurn(stop.signal);
@@ -50,9 +59,17 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
         if (!data.transcript) continue; // silence/noise: listen again
         const total = Math.round(performance.now() - t0);
         const net = total - data.timings.sttMs - data.timings.llmMs;
-        setLastTimings(`silence wait ${heard.vadWaitMs} ms · network ${net} ms · STT ${data.timings.sttMs} ms · LLM ${data.timings.llmMs} ms`);
-        setHistory([...historyRef.current, { role: "user", text: data.transcript }, { role: "assistant", text: data.reply }]);
+        const hops = `silence wait ${heard.vadWaitMs} ms · network ${net} ms · STT ${data.timings.sttMs} ms · LLM ${data.timings.llmMs} ms`;
+        setLastTimings(hops);
+        const next: Msg[] = [...historyRef.current, { role: "user", text: data.transcript }, { role: "assistant", text: data.reply }];
+        historyRef.current = next; // the next turn must see this one even before React re-renders
+        setHistory(next);
         setStatus({ verified: data.verified, locked: data.locked });
+        if (stop.signal.aborted) break;
+        setVoice("speaking");
+        const { startMs } = await tts.speak(data.reply);
+        const felt = heard.vadWaitMs + total + startMs; // from when you stopped talking to the first sound
+        setLastTimings(`${hops} · TTS start ${startMs} ms → you waited ≈ ${felt} ms (target < 1000)`);
         if (data.locked) break;
       }
     } catch (e) {
@@ -136,7 +153,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
             {voice === "off" ? "🎤 Talk" : "⏹ Stop talking"}
           </button>
           <span aria-live="polite">
-            {voice === "listening" ? "Listening… pause to finish your turn" : voice === "thinking" ? "Thinking…" : ""}
+            {voice === "listening" ? "Listening… pause to finish your turn" : voice === "thinking" ? "Thinking…" : voice === "speaking" ? "Agent speaking…" : ""}
           </span>
         </div>
         {lastTimings && <p className="text-xs text-zinc-500">Last turn: {lastTimings}</p>}

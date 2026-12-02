@@ -21,6 +21,7 @@
 | 15 | Silero VAD in the browser (@ricky0123/vad-web), 0.8 s end-of-turn | Loudness threshold; push-to-talk; vendor endpointing (needs streaming) | Breaths/sighs no longer become turns; ~2 MB model from CDN |
 | 16 | STT model whisper-large-v3, language pinned per borrower (hi/en), no vocabulary prompt | turbo; auto-detect; prompt hint | Better Hindi for ~+100 ms; auto-detect gave Urdu script / invented English; prompt leaked into silence. Hinglish shows in Devanagari; try Sarvam next |
 | 17 | Wrong-digit answers get a fixed code reply | Trust the prompt instruction | LLM said "thank you for confirming" to wrong digits |
+| 18 | TTS behind a TextToSpeech interface; browser speechSynthesis; voice picked by script (Devanagari → hi-IN, else en-IN) | Sarvam Bulbul, ElevenLabs | ₹0, no network; robotic, voices differ per device |
 
 ## Mistakes and gotchas
 

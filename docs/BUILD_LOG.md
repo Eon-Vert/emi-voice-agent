@@ -297,3 +297,23 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Live testing caught a compliance bug: STT turned 'I'm her husband' into an unrelated English sentence, so the agent never learned it was talking to the wrong person — STT accuracy on Hinglish is a compliance metric, not just a quality one."
 ---
+
+---
+Step 5: Agent speaks (TextToSpeech interface + browser voices)
+Phase: 2
+Time taken: ~20 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  src/lib/tts/types.ts (TTS shape: speak → time to first sound, stop), src/lib/tts/browser.ts (speechSynthesis; Devanagari → hi-IN voice, Roman → en-IN voice),
+  src/app/Chat.tsx (Talk speaks the greeting, then listen → think → speak; timings end with "you waited ≈ X ms (target < 1000)").
+Why:
+  Completes the spoken loop at ₹0 with no network for voice.
+Concept learned:
+  Time-to-first-audio is what callers feel; production TTS streams and starts on the LLM's first sentence; NEXT_PUBLIC_ env vars are visible to everyone.
+What went wrong and how I fixed it:
+  Nothing. Removed a vendor-picker with only one vendor (YAGNI).
+Decision made and the trade-off:
+  Browser voices: ₹0, ~instant start, but robotic and device-dependent; Sarvam Bulbul/ElevenLabs later behind the same interface.
+Interview talking point (one sentence):
+  "I measure latency from the moment the caller stops talking to the first sound they hear, because that's the silence they experience."
+---
