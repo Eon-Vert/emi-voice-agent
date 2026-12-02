@@ -475,3 +475,22 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "The agent talks freely, then a second LLM pass turns the transcript into a validated record — outcome enum, ISO date, amount — and anything that needs a human automatically becomes a callback task."
 ---
+
+---
+Step 4b: Outcome checker rewritten with Zod
+Phase: 3
+Time taken: ~10 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  npm i zod (4.6.7, already in the tree via eslint-config-next). src/lib/outcome.ts: hand-written checks → one OutcomeSchema; the Outcome type is derived from it. Same 3 tests, 8/8 pass.
+Why:
+  Sevin's call: a declared schema is the industry-standard way to validate LLM output and reads like a spec.
+Concept learned:
+  Zod is TypeScript's Pydantic: one schema gives the runtime check and the type. .catch(null) turns a vague optional field into "unknown" instead of failing the whole record.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  One extra dependency for a shorter, standard schema; next upgrade is sending the schema to the LLM as structured output.
+Interview talking point (one sentence):
+  "One Zod schema is both the TypeScript type and the runtime gate on the model's JSON, so the code, the validator and the DB constraint can't drift apart silently."
+---

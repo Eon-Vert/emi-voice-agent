@@ -1,13 +1,19 @@
-// End-of-call extraction: the prompt and a strict parser for the LLM's JSON (no imports, so tests can load it directly).
+// End-of-call extraction: the prompt and a Zod schema that checks the LLM's JSON.
+import { z } from "zod";
+
 export const OUTCOMES = ["promise_to_pay", "later_date", "dispute", "wrong_number", "third_party",
   "hardship_handoff", "human_requested", "no_resolution", "abusive_ended", "no_response"] as const;
-export type Outcome = {
-  outcome: (typeof OUTCOMES)[number];
-  promised_date: string | null; // YYYY-MM-DD
-  promised_amount: number | null; // rupees
-  sentiment: "positive" | "neutral" | "negative";
-  summary: string;
-};
+
+// Never trust model JSON blindly: required fields must be valid; vague optional ones ("next week") become null.
+const OutcomeSchema = z.object({
+  outcome: z.enum(OUTCOMES),
+  promised_date: z.iso.date().nullable().catch(null), // YYYY-MM-DD
+  promised_amount: z.number().positive().transform(Math.round).nullable().catch(null), // rupees
+  sentiment: z.enum(["positive", "neutral", "negative"]),
+  summary: z.string().trim().min(1).transform((t) => t.slice(0, 500)),
+});
+export type Outcome = z.infer<typeof OutcomeSchema>;
+
 // These need a person to follow up (PLAN.md requirement 4).
 export const HANDOFF_OUTCOMES: Outcome["outcome"][] = ["dispute", "hardship_handoff", "human_requested"];
 
@@ -22,20 +28,12 @@ Reply with ONLY a JSON object, no other text:
 promise_to_pay = will pay by the due date or today; later_date = agreed to pay on a later date; no_response = the customer said nothing useful.`;
 }
 
-// Returns null if the LLM's answer isn't valid; never trust its JSON blindly.
+// Returns null if the LLM's answer isn't valid.
 export function parseOutcome(text: string): Outcome | null {
   const json = text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1); // tolerate ```json fences
-  let o: Record<string, unknown>;
   try {
-    o = JSON.parse(json);
+    return OutcomeSchema.safeParse(JSON.parse(json)).data ?? null;
   } catch {
-    return null;
+    return null; // not JSON at all
   }
-  const date = typeof o.promised_date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(o.promised_date) ? o.promised_date : null;
-  const amount = typeof o.promised_amount === "number" && o.promised_amount > 0 ? Math.round(o.promised_amount) : null;
-  if (!OUTCOMES.includes(o.outcome as Outcome["outcome"])) return null;
-  if (!["positive", "neutral", "negative"].includes(o.sentiment as string)) return null;
-  if (typeof o.summary !== "string" || !o.summary.trim()) return null;
-  return { outcome: o.outcome as Outcome["outcome"], promised_date: date, promised_amount: amount,
-    sentiment: o.sentiment as Outcome["sentiment"], summary: o.summary.trim().slice(0, 500) };
 }

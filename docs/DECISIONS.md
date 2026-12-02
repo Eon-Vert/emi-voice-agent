@@ -24,7 +24,7 @@
 | 18 | TTS behind a TextToSpeech interface; browser speechSynthesis; voice picked by script (Devanagari → hi-IN, else en-IN) | Sarvam Bulbul, ElevenLabs | ₹0, no network; robotic, voices differ per device |
 | 19 | Barge-in opt-in (checkbox, default off); default mic paused while the agent speaks (half-duplex) | Barge-in with Silero; stricter VAD while speaking; headphones only | Agent cut itself off on laptop speakers (browser voices bypass echo cancellation); revisit with server TTS audio |
 | 20 | Plain SQL schema file + setup script, Neon HTTP driver; CHECK constraints for outcome enum, rating, sentiment | Prisma / Drizzle ORM with migrations | No extra tooling; DB rejects invalid outcomes; schema changes are manual |
-| 21 | Outcome extracted by a separate LLM call at "End call", from the DB transcript; JSON validated in code; dispute / hardship / human → callback task | Track outcome turn by turn; Gemini JSON-schema mode | Simple agent prompt, one extra request per call; vendor-neutral (works with any LLM) |
+| 21 | Outcome extracted by a separate LLM call at "End call", from the DB transcript; JSON validated with a Zod schema; dispute / hardship / human → callback task | Track outcome turn by turn; Gemini JSON-schema mode | Simple agent prompt, one extra request per call; vendor-neutral (works with any LLM) |
 
 ## Mistakes and gotchas
 
