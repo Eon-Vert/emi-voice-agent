@@ -81,3 +81,11 @@ test("calendar gives today plus the allowed days, in IST", async () => {
   assert.match(c, /^today: Fri, 4 Dec, 2026/);
   assert.match(c, /\+7: Fri, 11 Dec, 2026$/);
 });
+
+test("conduct: Hinglish 'fir' is fine, FIR threat is not; Hindi insults are abuse", async () => {
+  const { breaksConduct, isAbusive } = await import("../src/lib/conduct.ts");
+  assert.equal(breaksConduct("Theek hai, fir 10 tareekh ko pay kar dijiye."), false);
+  assert.equal(breaksConduct("We will file an FIR."), true);
+  assert.equal(isAbusive("tum bewakoof ho"), true);
+  assert.equal(isAbusive("नालायक"), true);
+});

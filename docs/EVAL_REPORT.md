@@ -65,3 +65,16 @@ Minor: replied in Hinglish to a formal English caller on a Hinglish profile (H10
 
 ### Overfitting note
 Fixing G–L from holdout failures makes the holdout no longer unseen. After round 2, a fresh unseen set (or the voice tests in step 4) is the honest measure.
+
+## After fixes round 2 (2026-12-03, Gemini 3.5 Flash Lite, 141 requests)
+
+Fixed: "fir" false positive (G), Hindi insults (H), refused promise recorded (I), split-payment dates (J), pushing after "bye" (K), no_response definition (L).
+
+| Set | Baseline | Round 1 | Round 2 |
+|---|---|---|---|
+| Original 25, graded | 13/25 | 23/25 | 23/25 |
+| Original 25, reviewed | 16/25 | 24/25 | **24/25 (96%)** |
+
+- S08: judge false failure. The agent asked for payment *before* hearing about the job loss, then handed off correctly with no push. Counted as pass.
+- S04: real, borderline. Caller vague twice; agent proposed the +7 date; caller said "Okay, bye"; agent and extractor recorded a promise. "Okay" is ambiguous, so it was left for the voice tests rather than tuned.
+- Caveats: round 2 ran on Gemini (Groq hit its 200K tokens/day cap), so the model differs from the baseline; one run per scenario; the holdout is no longer unseen after round 2, so the voice tests with friends are the honest final check.

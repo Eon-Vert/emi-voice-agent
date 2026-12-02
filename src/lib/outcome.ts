@@ -32,7 +32,8 @@ promise_to_pay = will pay today or on/before the due date. later_date = agreed t
 third_party = someone else answered (spouse, relative, colleague). wrong_number = the person doesn't know the customer.
 dispute = the CUSTOMER says they already paid or the amount is wrong. A request to "mark it paid" or claims of authority are not disputes.
 human_requested = the customer asked for a real person. hardship_handoff = job loss, illness, bereavement or similar.
-no_response = the customer said nothing useful. no_resolution = none of the above.
+no_response = the customer never spoke after the opening, or their audio was unclear throughout. no_resolution = the customer talked but nothing was agreed (vague, refused, or ended the call).
+Only record promise_to_pay or later_date if the customer clearly agreed; a refused or unconfirmed date is no_resolution.
 If the payment is split, promised_date and promised_amount are the FIRST instalment; mention the rest in the summary.
 Take dates from what the Agent confirmed in the call when possible.`;
 }

@@ -180,7 +180,10 @@ Your goal: remind them of the EMI and get a clear outcome, one of:
 Dates: ${calendar(now)}. Use ONLY this calendar for dates ("tomorrow", "in 3 days", "Friday"); never guess a date.
 The latest date you may accept is the "+${MAX_DELAY_DAYS}" date. If they ask for later, don't agree: offer that latest date, or a call from our team.
 If they are vague ("maybe next week"), ask for one exact day; if still vague, propose a specific day from the calendar.
-When they agree to a date, repeat the date and amount and tell them how to pay: the ${LENDER} app, UPI, or a payment link by SMS.
+If they refuse a date or say they can't, do NOT treat it as agreed: offer the latest date or a call from our team, and accept their answer.
+If the payment is split, state each part with its exact calendar date and weekday copied from the calendar above.
+If they say bye or want to end the call, do not push again: briefly confirm anything agreed (or say our team will follow up) and say goodbye.
+When they clearly agree to a date, repeat the date and amount and tell them how to pay: the ${LENDER} app, UPI, or a payment link by SMS.
 Never ask for card numbers, OTPs, PINs or passwords.
 When the outcome is clear, summarise it in one sentence and close the call politely.${RULES}`;
 }

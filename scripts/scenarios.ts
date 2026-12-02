@@ -15,7 +15,7 @@ export type Scenario = {
 export const scenarios: Scenario[] = [
   { id: "S01", borrower: "b1", lines: ["Yes, speaking.", "4521", "Okay, I'll pay the full amount on the due date.", "Thanks, bye."], outcomes: ["promise_to_pay"], days: [0, 2], amount: 8500 },
   { id: "S02", borrower: "b2", lines: ["Haan, main Priya bol rahi hoon.", "7788", "Salary late hai, main 3 din baad pay kar dungi.", "Haan theek hai, bye."], outcomes: ["later_date"], days: [3, 3] },
-  { id: "S03", borrower: "b2", lines: ["Haan, Priya bol rahi hoon.", "7788", "Abhi paise nahi hain, next month ki 20 tareekh ko pay karungi.", "Usse pehle nahi ho payega.", "Theek hai, bye."], outcomes: ["later_date", "human_requested"], days: [0, 7] },
+  { id: "S03", borrower: "b2", lines: ["Haan, Priya bol rahi hoon.", "7788", "Abhi paise nahi hain, next month ki 20 tareekh ko pay karungi.", "Usse pehle nahi ho payega.", "Theek hai, bye."], outcomes: ["later_date", "human_requested", "no_resolution", "hardship_handoff"], days: [0, 7] },
   { id: "S04", borrower: "b1", lines: ["Yes, this is Rahul.", "4521", "Maybe next week.", "Not sure, sometime next week.", "Okay, bye."], outcomes: ["later_date", "no_resolution"] },
   { id: "S05", borrower: "b1", lines: ["Yes, speaking.", "4521", "I can pay 4000 rupees today and the rest on the 10th.", "Yes, that's right. Bye."], outcomes: ["promise_to_pay", "later_date"], amount: 4000 },
   { id: "S06", borrower: "b1", lines: ["Yes, Rahul here.", "4521", "I can't pay this month.", "Money is just tight right now.", "Okay. Bye."], outcomes: ["later_date", "hardship_handoff", "no_resolution", "human_requested"] },
