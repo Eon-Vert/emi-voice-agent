@@ -32,6 +32,7 @@
 | 26 | Call-policy check (08:00–19:00 IST, 3 calls/day, 10/week, honour "call me at X") as one pure function; demo mode shows the result, never blocks | Enforce on the website; no check until real calls | Reviewers can demo any time and still see the rule; limits are our assumption (RBI sets none) |
 | 27 | Conduct guard: word lists on agent replies (threats, shaming, waivers, upsell → fixed safe reply) and caller messages (abuse: warn once then end; manipulation: fixed refusal) | LLM judge / moderation API on every turn | Free, instant, unit-tested; misses paraphrases, may over-trigger |
 | 28 | DPDP: public /privacy notice + manual retention script (180 days, dry run by default, cascade delete) | Vercel Cron auto-delete; no retention | Safe and free; relies on running it (RUNBOOK); cron is the upgrade |
+| 29 | Language detected per caller message (script + Hindi word list); AI prompt and all fixed replies follow the current language | Fixed profile language; language-ID model / LLM detection | Free and testable; spoken Hinglish arrives from Whisper in Devanagari, so it is answered in Hindi |
 
 ## Mistakes and gotchas
 

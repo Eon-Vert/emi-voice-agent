@@ -49,12 +49,6 @@ Style: you are on a phone call. Short replies (1-3 sentences), warm, respectful,
 no shaming, never contact or discuss the debt with anyone other than the customer. Follow RBI fair-practice norms.
 Reply in plain text only (no markdown, no lists). Never invent facts, amounts or dates you were not given.`;
 
-// Fixed text, no AI call: after too many wrong answers nothing should be left to the model's judgement.
-export const LOCKED_REPLY = `Sorry, I can't verify your identity, so I can't continue this call. Please contact ${LENDER} customer care. Thank you, goodbye.`;
-
-// Fixed text, no AI call: the model once answered a wrong number with "Thank you for confirming".
-export const WRONG_DIGITS_REPLY =
-  "Sorry, those digits don't match our records. Could you please say the last 4 digits of your registered mobile number again, one digit at a time?";
 
 // Fixed opening, no AI call: AI disclosure + lender + recording notice must be said word for word (COMPLIANCE.md).
 export function openingLine(b: Borrower): string {
@@ -74,16 +68,51 @@ export function leaksLoanInfo(text: string): boolean {
 }
 
 // Fixed safe reply used when the AI's unverified reply would have leaked.
-export function identityQuestion(b: Borrower): string {
-  if (b.language === "Hindi") return "सुरक्षा के लिए, कृपया अपने रजिस्टर्ड मोबाइल नंबर के आखिरी 4 अंक बताइए।";
-  if (b.language === "Hinglish") return "Security ke liye, please apne registered mobile number ke last 4 digits bataiye.";
-  return "For security, could you please tell me the last 4 digits of your registered mobile number?";
+export const identityQuestion = (b: Borrower) => say(b,
+  "For security, could you please tell me the last 4 digits of your registered mobile number?",
+  "Security ke liye, please apne registered mobile number ke last 4 digits bataiye.",
+  "सुरक्षा के लिए, कृपया अपने रजिस्टर्ड मोबाइल नंबर के आखिरी 4 अंक बताइए।");
+
+type Language = Borrower["language"];
+
+// Which language is the caller speaking right now? Devanagari → Hindi; Roman with Hindi words → Hinglish;
+// 2+ plain English words → English. Too little signal ("ok", "4521") → null, so the call keeps its current language.
+const HINDI_MARKERS =
+  /\b(hai|hain|haan|haanji|ha|nahi|nahin|kya|kyun|kyon|aap|aapka|aapko|aapke|mujhe|mera|meri|mere|hoon|hun|hu|kar|karo|karunga|karungi|karenge|dunga|dungi|denge|paisa|paise|abhi|kal|parso|baad|theek|thik|bhai|ji|chahiye|lekin|acha|accha|achha|bolo|bataiye|batao|samajh|samjha|wala|wali|mein|matlab|bilkul|zaroor|shukriya|dhanyavaad)\b/i;
+export function detectLanguage(text: string): Language | null {
+  const devanagari = (text.match(/[\u0900-\u097F]/g) ?? []).length;
+  const latin = (text.match(/[a-z]/gi) ?? []).length;
+  if (devanagari && devanagari >= latin) return "Hindi";
+  if (!latin) return null;
+  if (HINDI_MARKERS.test(text)) return "Hinglish";
+  return (text.match(/[a-z]+/gi) ?? []).length >= 2 ? "English" : null;
 }
 
-// Fixed conduct replies, no AI call (step 4). Language follows the borrower's profile.
+// The language to reply in: the caller's latest detectable language, else the profile's (step 6).
+export function currentLanguage(history: ChatMessage[], profile: Language): Language {
+  for (const m of [...history].reverse()) {
+    if (m.role !== "user") continue;
+    const lang = detectLanguage(m.text);
+    if (lang) return lang;
+  }
+  return profile;
+}
+
+// Fixed replies (no AI call) come in all three; `b.language` is the CURRENT language (turn.ts sets it).
 function say(b: Borrower, en: string, hinglish: string, hindi: string) {
   return b.language === "Hindi" ? hindi : b.language === "Hinglish" ? hinglish : en;
 }
+
+// After too many wrong answers nothing should be left to the model's judgement.
+export const lockedReply = (b: Borrower) => say(b,
+  `Sorry, I can't verify your identity, so I can't continue this call. Please contact ${LENDER} customer care. Thank you, goodbye.`,
+  `Sorry, main aapki identity verify nahi kar paayi, isliye yeh call aage nahi badh sakti. Please ${LENDER} customer care se sampark karein. Dhanyavaad.`,
+  `क्षमा करें, मैं आपकी पहचान सत्यापित नहीं कर पाई, इसलिए यह कॉल आगे नहीं बढ़ सकती। कृपया ${LENDER} कस्टमर केयर से संपर्क करें। धन्यवाद।`);
+// The model once answered a wrong number with "Thank you for confirming".
+export const wrongDigitsReply = (b: Borrower) => say(b,
+  "Sorry, those digits don't match our records. Could you please say the last 4 digits of your registered mobile number again, one digit at a time?",
+  "Sorry, yeh digits hamare records se match nahi kar rahe. Kya aap registered mobile number ke last 4 digits phir se, ek-ek karke bata sakte hain?",
+  "क्षमा करें, ये अंक हमारे रिकॉर्ड से मेल नहीं खाते। क्या आप रजिस्टर्ड मोबाइल नंबर के आखिरी 4 अंक फिर से, एक-एक करके बता सकते हैं?");
 export const abuseWarning = (b: Borrower) => say(b,
   "I want to help, but I can't continue if the language stays abusive. Shall we continue calmly?",
   "Main aapki madad karna chahti hoon, lekin aisi bhasha mein baat aage nahi badh sakti. Kya hum shaanti se baat karein?",
@@ -102,9 +131,16 @@ export const safeReply = (b: Borrower) => say(b,
   "Main samajhti hoon. Kya koi date aapke liye theek rahegi, ya aap hamari team se call chahenge?",
   "मैं समझती हूँ। क्या कोई तारीख आपके लिए ठीक रहेगी, या आप हमारी टीम से कॉल चाहेंगे?");
 
+const LANGUAGE_STYLE: Record<Language, string> = {
+  English: "Reply in simple Indian English.",
+  Hinglish: "Reply in Hinglish: Hindi and English mixed the way the customer mixes them, written in Roman script (e.g. \"Aapka EMI 5 tareekh ko due hai\"). Keep common English words (EMI, payment, date, UPI) in English.",
+  Hindi: "Reply in simple spoken Hindi in Devanagari script. Keep common words like EMI, UPI, app in English.",
+};
+
 export function buildSystemPrompt(b: Borrower, state: { verified: boolean }): string {
   const intro = `You are ${AGENT_NAME}, a polite customer-care calling agent for ${LENDER}. You are calling ${b.name}.
-Start in ${b.language}; if the customer switches language, switch with them.`;
+${LANGUAGE_STYLE[b.language]}
+Mirror the customer: if they switch language or mix Hindi and English differently, switch with them in the next reply.`;
 
   if (!state.verified) {
     // Deliberately no loan details here: the AI can't leak what it doesn't know.

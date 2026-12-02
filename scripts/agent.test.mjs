@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { leaksLoanInfo, messageVerifies, openingLine, verificationState } from "../src/lib/agent.ts";
+import { currentLanguage, detectLanguage, leaksLoanInfo, messageVerifies, openingLine, verificationState } from "../src/lib/agent.ts";
 
 test("messageVerifies", () => {
   assert.ok(messageVerifies("it's 4521", "4521"));
@@ -54,4 +54,22 @@ test("opening line discloses AI, lender and recording, and no loan words", () =>
     assert.match(line, /record|रिकॉर्ड/);
     assert.ok(!leaksLoanInfo(line), line);
   }
+});
+
+test("detects the caller's language and mix", () => {
+  assert.equal(detectLanguage("I will pay on Friday"), "English");
+  assert.equal(detectLanguage("haan main Friday ko pay kar dunga"), "Hinglish");
+  assert.equal(detectLanguage("Abhi paise nahi hain, next week"), "Hinglish");
+  assert.equal(detectLanguage("मैं शुक्रवार को पैसे दे दूँगा"), "Hindi");
+  assert.equal(detectLanguage("मैं Friday को pay करूँगा"), "Hindi"); // Devanagari-dominant (Whisper's usual output)
+  assert.equal(detectLanguage("4521"), null);
+  assert.equal(detectLanguage("ok"), null);
+});
+
+test("current language follows the caller mid-call, else the profile", () => {
+  const u = (text) => ({ role: "user", text });
+  assert.equal(currentLanguage([], "Hindi"), "Hindi");
+  assert.equal(currentLanguage([u("yes this is Rahul"), u("4521")], "Hindi"), "English"); // digits keep the last language
+  assert.equal(currentLanguage([u("yes this is Rahul"), u("acha, kitna dena hai?")], "English"), "Hinglish");
+  assert.equal(currentLanguage([u("haan ji"), u("Sorry, can we speak in English please")], "Hinglish"), "English");
 });

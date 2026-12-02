@@ -738,3 +738,26 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Every test call is covered by a public DPDP notice, voice is never stored, and a dry-run-by-default retention script deletes transcripts after RBI's 6-month window with one cascading DELETE."
 ---
+
+---
+Step 6: Hinglish — mirror the caller's language, switch mid-call
+Phase: 4
+Time taken: ~20 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  src/lib/agent.ts: detectLanguage() (Devanagari → Hindi; Roman with Hindi words like haan/nahi/paise/kar → Hinglish; 2+ English words → English; "ok"/"4521" → no signal); currentLanguage() (latest detectable caller message, else the profile).
+  Prompt: per-language style (Hinglish in Roman script with EMI/UPI/date kept in English; Hindi in Devanagari) + "mirror the customer".
+  Every fixed reply (identity question, wrong digits, locked, abuse, manipulation, safe reply) now exists in English, Hinglish and Hindi and follows the CURRENT language.
+  src/lib/turn.ts: agentReply sets the borrower's language to the current one before anything else.
+  2 new tests. npm test 18/18 ✓, tsc ✓, lint ✓.
+Why:
+  Indian borrowers switch languages mid-call; a scripted line in the wrong language breaks trust. Before this, the AI switched but fixed lines stayed in the profile language.
+Concept learned:
+  Code-switching: detect language per turn, not per customer. The profile is only the starting guess.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Word-list + script detection instead of a language-ID model: free, instant, tested; Whisper writes Hinglish speech in Devanagari, so spoken Hinglish is treated as Hindi.
+Interview talking point (one sentence):
+  "Language is detected on every turn, not set once per customer, so even scripted compliance lines follow a borrower who switches from English to Hinglish mid-call."
+---

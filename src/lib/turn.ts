@@ -1,4 +1,4 @@
-import { abuseEnd, abuseWarning, buildSystemPrompt, manipulationRefusal, safeReply, identityQuestion, leaksLoanInfo, LOCKED_REPLY, openingLine, verificationState, WRONG_DIGITS_REPLY } from "@/lib/agent";
+import { abuseEnd, abuseWarning, buildSystemPrompt, manipulationRefusal, safeReply, identityQuestion, leaksLoanInfo, currentLanguage, lockedReply, openingLine, verificationState, wrongDigitsReply } from "@/lib/agent";
 import type { Borrower } from "@/lib/borrowers";
 import { breaksConduct, isAbusive, isManipulation } from "@/lib/conduct";
 import { getLLM, type ChatMessage } from "@/lib/llm";
@@ -24,10 +24,12 @@ export function isValidHistory(history: unknown): history is ChatMessage[] {
 }
 
 // One agent turn, shared by text chat and voice: re-check identity, then ask the LLM.
-export async function agentReply(borrower: Borrower, messages: ChatMessage[]) {
+export async function agentReply(profile: Borrower, messages: ChatMessage[]) {
+  // Every reply (fixed or AI) uses the language the caller is speaking now, not just the profile's (step 6).
+  const borrower = { ...profile, language: currentLanguage(messages, profile.language) };
   const state = verificationState(messages, borrower.phoneLast4);
-  if (state.locked) return { reply: LOCKED_REPLY, ...state };
-  if (state.lastFailed) return { reply: WRONG_DIGITS_REPLY, ...state };
+  if (state.locked) return { reply: lockedReply(borrower), ...state };
+  if (state.lastFailed) return { reply: wrongDigitsReply(borrower), ...state };
   if (!messages.length) return { reply: openingLine(borrower), ...state };
   // Abusive caller: first time a warning, after that end the call (fixed text, no AI call).
   const userTexts = messages.filter((m) => m.role === "user").map((m) => m.text);
