@@ -23,6 +23,7 @@
 | 17 | Wrong-digit answers get a fixed code reply | Trust the prompt instruction | LLM said "thank you for confirming" to wrong digits |
 | 18 | TTS behind a TextToSpeech interface; browser speechSynthesis; voice picked by script (Devanagari → hi-IN, else en-IN) | Sarvam Bulbul, ElevenLabs | ₹0, no network; robotic, voices differ per device |
 | 19 | Barge-in opt-in (checkbox, default off); default mic paused while the agent speaks (half-duplex) | Barge-in with Silero; stricter VAD while speaking; headphones only | Agent cut itself off on laptop speakers (browser voices bypass echo cancellation); revisit with server TTS audio |
+| 20 | Plain SQL schema file + setup script, Neon HTTP driver; CHECK constraints for outcome enum, rating, sentiment | Prisma / Drizzle ORM with migrations | No extra tooling; DB rejects invalid outcomes; schema changes are manual |
 
 ## Mistakes and gotchas
 

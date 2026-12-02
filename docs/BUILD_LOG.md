@@ -405,3 +405,27 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I picked Neon because its free tier fails closed — it suspends instead of billing — and its HTTP driver fits serverless functions that can't keep a database connection open."
 ---
+
+---
+Step 2: Database tables and mock borrowers
+Phase: 3
+Time taken: ~20 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  npm i @neondatabase/serverless@1.2.2 (Neon's HTTP driver).
+  db/schema.sql: borrowers, conversations, turns (transcript), outcomes (PLAN.md enum + promised date/amount, sentiment, summary), callback_tasks, feedback (rating 1–5 + comment).
+  scripts/db-setup.ts + `npm run db:setup`: creates the tables and loads the 5 borrowers from src/lib/borrowers.ts. Output: 6 tables, 5 borrowers.
+  tsconfig: allowImportingTsExtensions (lets Node run the .ts script directly).
+Why:
+  Every later step writes into these tables; the rules (allowed outcomes, rating 1–5) live in the database so bad data can't get in.
+Concept learned:
+  Schema = the shape of the data. CHECK constraints and foreign keys make the database reject invalid rows, whatever the code does.
+  Idempotent setup (IF NOT EXISTS, upsert) = safe to run twice.
+What went wrong and how I fixed it:
+  TypeScript refused the ".ts" import in the script → enabled allowImportingTsExtensions.
+Decision made and the trade-off:
+  Plain SQL file, no ORM/migration tool (Prisma, Drizzle): nothing to learn or install; no automatic migrations, so schema changes are hand-written.
+  Borrowers stay in code as the seed source; the app keeps reading code for now (identical data).
+Interview talking point (one sentence):
+  "I put the outcome list in a database CHECK constraint, so even if the LLM invents a new outcome label, the bad row is rejected instead of silently polluting the reports."
+---
