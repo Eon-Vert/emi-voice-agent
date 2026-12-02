@@ -1054,3 +1054,24 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "My simulator pairs hard code checks with an LLM judge, and on day one the code check caught a past-date promise that the judge waved through, which is why I never trust a judge uncalibrated."
 ---
+
+---
+Step 6.3: Baseline run and metrics report
+Phase: 6
+Time taken: ~1 h 15 min (45 min unattended run)
+Cost: ₹0 (142 Groq requests)
+What I did (exact commands, files created, settings changed):
+  npm run eval (background) → eval/baseline.json. Computed metrics from it; npm run cost for cost per call; queried turns for latency.
+  docs/EVAL_REPORT.md: metrics table, 12 failures grouped into 6 root causes, judge calibration, fix order.
+  scripts/alias.mjs: only rewrite "@/" imports (it broke plain require of JSON).
+Why:
+  A measured "before" is what makes the after-fix numbers mean anything.
+Concept learned:
+  Task success vs outcome-capture vs compliance vs handoff accuracy; group failures by root cause, not by scenario; calibrate the LLM judge by reading transcripts.
+What went wrong and how I fixed it:
+  Latency couldn't be computed: stored turns predate the latency columns. Will measure in step 4's voice calls. Found a critical identity bypass (S15).
+Decision made and the trade-off:
+  Report both the graded score (52%) and the human-reviewed score (60%), instead of silently correcting the grader.
+Interview talking point (one sentence):
+  "The baseline was 52% task success with one critical compliance bug, and grouping 12 failures into 6 root causes turned a scary number into a short fix list."
+---

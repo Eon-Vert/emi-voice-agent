@@ -15,6 +15,6 @@ registerHooks({
       const found = [".ts", "/index.ts"].map((ext) => file + ext).find(existsSync);
       if (found) return next(pathToFileURL(found).href, context);
     }
-    return next(url ? url.href : specifier, context);
+    return next(specifier.startsWith("@/") ? url.href : specifier, context); // leave other imports to Node
   },
 });
