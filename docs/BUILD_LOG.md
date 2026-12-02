@@ -384,3 +384,24 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "My turn-by-turn agent measures 2.4 s from end of speech to first sound; the 800 ms silence wait and the 1 s LLM call are the two biggest hops, and streaming fixes both by overlapping STT, LLM and TTS instead of running them in series."
 ---
+
+---
+Step 1: Neon Postgres account and DATABASE_URL
+Phase: 3
+Time taken: ~15 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  Checked Neon Free limits on neon.com/pricing (2 Dec 2026): 1 GB storage/project, 100 CU-hours/project/month, 5 GB egress, scale-to-zero after 5 min, no card.
+  Created Neon project emi-voice-agent (AWS Singapore, default Postgres); copied the connection string.
+  Added DATABASE_URL to .env.local (git-ignored) and to Vercel env vars (all environments).
+Why:
+  Transcripts, outcomes, callback tasks, feedback and usage caps all need storage that outlives a browser tab.
+Concept learned:
+  Serverless Postgres: Vercel functions can't hold connections, so Neon's driver queries over HTTP; the DB sleeps when idle (cold start ~0.5–1 s).
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Neon over Supabase: no week-idle pause and no charges at the limit (suspends / blocks writes instead); costs a cold start after idle.
+Interview talking point (one sentence):
+  "I picked Neon because its free tier fails closed — it suspends instead of billing — and its HTTP driver fits serverless functions that can't keep a database connection open."
+---
