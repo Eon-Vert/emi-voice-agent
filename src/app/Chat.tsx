@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { createListener } from "@/lib/voice/listen";
+import { createListener, type HeardTurn } from "@/lib/voice/listen";
 import { browserTTS } from "@/lib/tts/browser";
 
 type Msg = { role: "user" | "assistant"; text: string };
@@ -15,6 +15,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [voice, setVoice] = useState<"off" | "listening" | "thinking" | "speaking">("off");
+  const [bargeIn, setBargeIn] = useState(false);
   const [lastTimings, setLastTimings] = useState("");
   const stopRef = useRef<AbortController | null>(null);
   const historyRef = useRef<Msg[]>([]);
@@ -24,9 +25,11 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
   // Voice loop: listen → /api/turn → show transcript + reply → listen again, until stopped.
   async function startVoice() {
     setError("");
+    const tts = browserTTS(); // one vendor today; a picker comes with the second
     let listener: Awaited<ReturnType<typeof createListener>>;
     try {
-      listener = await createListener(); // asks for the mic and loads the ~2 MB speech model
+      // Only fires while the mic is on during agent speech, i.e. when barge-in is allowed.
+      listener = await createListener(() => tts.stop()); // asks for the mic and loads the ~2 MB speech model
     } catch (e) {
       console.error(e);
       setError("Couldn't start the microphone. Allow mic access in the address bar and try again.");
@@ -34,18 +37,23 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
     }
     const stop = new AbortController();
     stopRef.current = stop;
-    const tts = browserTTS(); // one vendor today; a picker comes with the second
     stop.signal.addEventListener("abort", () => tts.stop());
     try {
       // Say the agent's latest line first (e.g. the greeting from Start call), then take turns.
-      const last = historyRef.current.at(-1);
-      if (last?.role === "assistant") {
+      // Barge-in on: the mic listens while the agent talks, and your voice stops its voice.
+      // Off (default): mic paused while the agent talks, because on speakers it hears itself (browser voices bypass echo cancellation).
+      let pending: Promise<HeardTurn | null> | null = null;
+      const speak = async (text: string) => {
+        if (bargeIn) pending = listener.nextTurn(stop.signal);
         setVoice("speaking");
-        await tts.speak(last.text);
-      }
+        return tts.speak(text); // returns early if interrupted
+      };
+      const last = historyRef.current.at(-1);
+      if (last?.role === "assistant") await speak(last.text);
       while (!stop.signal.aborted) {
         setVoice("listening");
-        const heard = await listener.nextTurn(stop.signal);
+        const heard = await (pending ?? listener.nextTurn(stop.signal));
+        pending = null;
         if (!heard) continue; // nobody spoke, or stopped
         setVoice("thinking");
         const form = new FormData();
@@ -66,8 +74,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
         setHistory(next);
         setStatus({ verified: data.verified, locked: data.locked });
         if (stop.signal.aborted) break;
-        setVoice("speaking");
-        const { startMs } = await tts.speak(data.reply);
+        const { startMs } = await speak(data.reply);
         const felt = heard.vadWaitMs + total + startMs; // from when you stopped talking to the first sound
         setLastTimings(`${hops} · TTS start ${startMs} ms → you waited ≈ ${felt} ms (target < 1000)`);
         if (data.locked) break;
@@ -152,6 +159,10 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
           >
             {voice === "off" ? "🎤 Talk" : "⏹ Stop talking"}
           </button>
+          <label className="flex items-center gap-1">
+            <input type="checkbox" checked={bargeIn} onChange={(e) => setBargeIn(e.target.checked)} disabled={voice !== "off"} />
+            Allow interrupting (use headphones)
+          </label>
           <span aria-live="polite">
             {voice === "listening" ? "Listening… pause to finish your turn" : voice === "thinking" ? "Thinking…" : voice === "speaking" ? "Agent speaking…" : ""}
           </span>

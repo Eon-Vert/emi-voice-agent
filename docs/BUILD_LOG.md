@@ -340,3 +340,24 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I built barge-in, watched the agent interrupt itself through laptop speakers, and learned that echo cancellation only works on audio the app plays itself — so barge-in is coupled to the TTS architecture, not a VAD setting."
 ---
+
+---
+Step 6b: Barge-in as an opt-in checkbox
+Phase: 2
+Time taken: ~15 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  src/app/Chat.tsx: "Allow interrupting (use headphones)" checkbox, off by default, locked during a call; when on, the mic listens while the agent speaks.
+  src/lib/voice/listen.ts: Silero "real speech started" callback stops the agent's voice.
+  Tested live: headphones + box on → talking over the agent stops it; speakers + box off → agent finishes its sentences.
+Why:
+  It's a test site: show interruption where the hardware allows it instead of removing it.
+Concept learned:
+  Hardware-dependent features belong behind a switch with an honest label.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Opt-in, default off: safe on any speakers; the interrupted reply is still stored in full in the history.
+Interview talking point (one sentence):
+  "Interruption is a setting because it depends on echo cancellation: it works with headphones, breaks on laptop speakers, and becomes the default once the agent's audio goes through the app."
+---

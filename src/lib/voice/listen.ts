@@ -10,7 +10,8 @@ const SILENCE_MS = 800; // pause that ends the turn
 const VAD_ASSETS = "https://cdn.jsdelivr.net/npm/@ricky0123/vad-web@0.0.31/dist/";
 const ONNX_ASSETS = "https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
 
-export async function createListener() {
+// onSpeechStart fires once real speech is detected: used to cut the agent off (barge-in).
+export async function createListener(onSpeechStart: () => void) {
   let waiting: ((t: HeardTurn) => void) | null = null;
   const vad = await MicVAD.new({
     model: "v5",
@@ -22,6 +23,7 @@ export async function createListener() {
     redemptionMs: SILENCE_MS,
     minSpeechMs: 300, // shorter blips are a "misfire" and ignored
     preSpeechPadMs: 300, // keep a little audio from just before speech began
+    onSpeechRealStart: onSpeechStart, // only after minSpeechMs, so a cough doesn't count
     onSpeechEnd(samples) {
       if (!waiting) return;
       const done = waiting;

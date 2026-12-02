@@ -22,7 +22,7 @@
 | 16 | STT model whisper-large-v3, language pinned per borrower (hi/en), no vocabulary prompt | turbo; auto-detect; prompt hint | Better Hindi for ~+100 ms; auto-detect gave Urdu script / invented English; prompt leaked into silence. Hinglish shows in Devanagari; try Sarvam next |
 | 17 | Wrong-digit answers get a fixed code reply | Trust the prompt instruction | LLM said "thank you for confirming" to wrong digits |
 | 18 | TTS behind a TextToSpeech interface; browser speechSynthesis; voice picked by script (Devanagari → hi-IN, else en-IN) | Sarvam Bulbul, ElevenLabs | ₹0, no network; robotic, voices differ per device |
-| 19 | No barge-in for now: mic paused while the agent speaks (half-duplex) | Barge-in with Silero; stricter VAD while speaking; headphones only | Agent cut itself off on laptop speakers (browser voices bypass echo cancellation); revisit with server TTS audio |
+| 19 | Barge-in opt-in (checkbox, default off); default mic paused while the agent speaks (half-duplex) | Barge-in with Silero; stricter VAD while speaking; headphones only | Agent cut itself off on laptop speakers (browser voices bypass echo cancellation); revisit with server TTS audio |
 
 ## Mistakes and gotchas
 
