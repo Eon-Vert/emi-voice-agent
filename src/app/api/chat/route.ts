@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { findBorrower } from "@/lib/borrowers";
-import { trySaveTurn } from "@/lib/db";
+import { tryCallPolicy, trySaveTurn } from "@/lib/db";
 import { quotaResponse, takeQuota } from "@/lib/quota";
 import { agentReply, errorResponse, isValidHistory, overTurnLimit, TURN_LIMIT_ERROR } from "@/lib/turn";
 
@@ -16,10 +16,11 @@ export async function POST(request: Request) {
   try {
     if (history.length === 0 && !(await takeQuota("conversation"))) return quotaResponse("conversation");
     if (!(await takeQuota("llm"))) return quotaResponse("llm");
+    const policy = history.length === 0 ? await tryCallPolicy(borrower.id) : undefined; // demo mode: shown, never blocks
     const result = await agentReply(borrower, history);
     const last = history.at(-1);
     const conversationId = await trySaveTurn(body.conversationId, borrower.id, "text", last?.role === "user" ? last.text : null, result.reply);
-    return NextResponse.json({ ...result, conversationId });
+    return NextResponse.json({ ...result, conversationId, policy });
   } catch (e) {
     const { body: err, status } = errorResponse(e);
     return NextResponse.json(err, { status });

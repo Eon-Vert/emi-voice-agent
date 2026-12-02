@@ -14,6 +14,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
   const [history, setHistory] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
   const [status, setStatus] = useState({ verified: false, locked: false });
+  const [policy, setPolicy] = useState<string[] | null>(null); // call-policy result for this call (demo: shown only)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [voice, setVoice] = useState<"off" | "listening" | "thinking" | "speaking">("off");
@@ -116,6 +117,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
       if (data.conversationId) conversationIdRef.current = data.conversationId;
       setHistory([...next, { role: "assistant", text: data.reply }]);
       setStatus({ verified: data.verified, locked: data.locked });
+      if (!next.length) setPolicy(data.policy ?? null);
     } catch (e) {
       setHistory(next);
       setError(String((e as Error).message));
@@ -195,6 +197,12 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
           <span className="font-medium">Identity:</span>{" "}
           {status.locked ? "🔒 locked (3 wrong tries)" : status.verified ? "✅ verified — agent now sees loan details" : "⏳ not verified — agent knows only the name"}
         </p>
+        {policy && (
+          <p role="status">
+            <span className="font-medium">Call policy (demo mode, not enforced):</span>{" "}
+            {policy.length ? `⚠️ a real call would be blocked now: ${policy.join("; ")}` : "✅ a real call would be allowed now"}
+          </p>
+        )}
         <button onClick={startCall} disabled={busy || voice !== "off"} className="self-start rounded bg-black px-3 py-1.5 text-white disabled:opacity-50">
           {history.length ? "Restart call" : "Start call"}
         </button>

@@ -21,7 +21,7 @@ export async function POST(request: Request) {
     let result: Outcome | null;
     if (!turns.some((t) => t.role === "user")) {
       // Customer never spoke: no need to spend an LLM call.
-      result = { outcome: "no_response", promised_date: null, promised_amount: null, sentiment: "neutral", summary: "The customer did not respond." };
+      result = { outcome: "no_response", promised_date: null, promised_amount: null, callback_at: null, sentiment: "neutral", summary: "The customer did not respond." };
     } else {
       if (!(await takeQuota("llm"))) return quotaResponse("llm");
       const transcript = turns.map((t) => `${t.role === "user" ? "Customer" : "Agent"}: ${t.text}`).join("\n");
@@ -32,8 +32,8 @@ export async function POST(request: Request) {
     const callback = HANDOFF_OUTCOMES.includes(result.outcome);
     await sql.transaction([
       sql`UPDATE conversations SET ended_at = now() WHERE id = ${id}`,
-      sql`INSERT INTO outcomes (conversation_id, outcome, promised_date, promised_amount, sentiment, summary)
-          VALUES (${id}, ${result.outcome}, ${result.promised_date}, ${result.promised_amount}, ${result.sentiment}, ${result.summary})`,
+      sql`INSERT INTO outcomes (conversation_id, outcome, promised_date, promised_amount, callback_at, sentiment, summary)
+          VALUES (${id}, ${result.outcome}, ${result.promised_date}, ${result.promised_amount}, ${result.callback_at}, ${result.sentiment}, ${result.summary})`,
       ...(callback ? [sql`INSERT INTO callback_tasks (conversation_id, reason) VALUES (${id}, ${`${result.outcome}: ${result.summary}`})`] : []),
     ]);
     return NextResponse.json({ ...result, callback });

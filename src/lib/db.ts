@@ -1,5 +1,6 @@
 import { neon } from "@neondatabase/serverless";
 import type { ChatMessage } from "@/lib/llm";
+import { callPolicy } from "@/lib/policy";
 
 export const sql = neon(process.env.DATABASE_URL!);
 
@@ -26,6 +27,23 @@ export async function trySaveTurn(...args: Parameters<typeof saveTurn>) {
     return await saveTurn(...args);
   } catch (e) {
     console.error("saveTurn failed", e);
+    return null;
+  }
+}
+
+// Would a real call to this borrower be allowed now? Run before the call's first turn is saved, so it isn't counted.
+// Never breaks the call: on a DB error it reports nothing.
+export async function tryCallPolicy(borrowerId: string) {
+  try {
+    const [r] = await sql`SELECT
+        count(*) FILTER (WHERE started_at >= date_trunc('day', now() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata')::int AS today,
+        count(*) FILTER (WHERE started_at >= now() - interval '7 days')::int AS week,
+        (SELECT o.callback_at FROM outcomes o JOIN conversations c ON c.id = o.conversation_id
+          WHERE c.borrower_id = ${borrowerId} ORDER BY o.created_at DESC LIMIT 1) AS callback_at
+      FROM conversations WHERE borrower_id = ${borrowerId}`;
+    return callPolicy({ now: new Date(), callsToday: r.today, callsThisWeek: r.week, callbackAt: r.callback_at ? new Date(r.callback_at) : null });
+  } catch (e) {
+    console.error("call policy check failed", e);
     return null;
   }
 }

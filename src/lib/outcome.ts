@@ -9,6 +9,7 @@ const OutcomeSchema = z.object({
   outcome: z.enum(OUTCOMES),
   promised_date: z.iso.date().nullable().catch(null), // YYYY-MM-DD
   promised_amount: z.number().positive().transform(Math.round).nullable().catch(null), // rupees
+  callback_at: z.iso.datetime({ offset: true }).nullable().catch(null), // "call me at X"
   sentiment: z.enum(["positive", "neutral", "negative"]),
   summary: z.string().trim().min(1).transform((t) => t.slice(0, 500)),
 });
@@ -23,6 +24,7 @@ Reply with ONLY a JSON object, no other text:
 {"outcome": one of ${OUTCOMES.join(" | ")},
  "promised_date": "YYYY-MM-DD" if the customer committed to pay on a date (resolve "Friday" etc. from today), else null,
  "promised_amount": rupees as a number if an amount was agreed, else null,
+ "callback_at": "YYYY-MM-DDTHH:MM:00+05:30" if the customer asked to be called back at a specific time, else null,
  "sentiment": "positive" | "neutral" | "negative" (the customer's mood),
  "summary": one sentence describing what happened}
 promise_to_pay = will pay by the due date or today; later_date = agreed to pay on a later date; no_response = the customer said nothing useful.`;

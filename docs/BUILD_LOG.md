@@ -669,3 +669,27 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Compliance-critical lines — AI disclosure, recording notice, no debt talk before verification — are enforced by code, not by asking the model nicely, and each has a unit test."
 ---
+
+---
+Step 3: Call-policy check (demo mode)
+Phase: 4
+Time taken: ~25 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  Fix before this step: wrong-person flow now asks for a good time and waits for the answer before ending (commit 89c09ec, Sevin retested live ✓).
+  src/lib/policy.ts: callPolicy() → reasons a real call would be blocked: outside 08:00–19:00 IST, ≥3 calls today, ≥10 this week, borrower asked to be called later.
+  src/lib/db.ts: tryCallPolicy() counts the borrower's past calls and reads their latest "call me at X" from the DB.
+  db/schema.sql: outcomes.callback_at; outcome extraction + Zod now capture "call me at X". npm run db:setup ✓.
+  /api/chat returns the result on the first turn; Chat.tsx shows "Call policy (demo mode, not enforced): ✅ allowed / ⚠️ would be blocked: …".
+  scripts/policy.test.mjs + outcome test updated. npm test 13/13 ✓, tsc ✓, lint ✓.
+Why:
+  RBI 100Y(4) calling hours and 100Z no excessive calling; Sevin wants HR to demo at any hour, so it is shown, never enforced.
+Concept learned:
+  Policy as a pure function (inputs → reasons): one rule set, testable with fixed times, reused by a real dialer later as "don't dial if any reason".
+What went wrong and how I fixed it:
+  Adding callback_at broke the outcome test (expected object changed) → updated the test.
+Decision made and the trade-off:
+  Attempt limits 3/day, 10/week are our assumption (RBI gives no number). Counts include demo calls, so frequent testers will see "would be blocked".
+Interview talking point (one sentence):
+  "Calling-hour and frequency rules live in one pure, tested function; the demo shows 'a real call would be blocked now (RBI 100Y)' instead of blocking, so compliance is visible without getting in the reviewer's way."
+---

@@ -41,6 +41,8 @@ CREATE TABLE IF NOT EXISTS outcomes (
   summary text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+-- Phase 4: "call me at X" (honoured by the call-policy check).
+ALTER TABLE outcomes ADD COLUMN IF NOT EXISTS callback_at timestamptz;
 
 -- Handoffs (PLAN.md requirement 4).
 CREATE TABLE IF NOT EXISTS callback_tasks (

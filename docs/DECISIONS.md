@@ -29,6 +29,7 @@
 | 23 | Daily caps in a Postgres usage table (atomic upsert, fail closed) + 20-turn per-call cap; caps below vendor limits | Upstash/Redis rate limiter; per-tester accounts; rely on vendor 429s | No new service; one global budget, so a heavy tester can use it all |
 | 24 | Defer sharing with testers to the end (with Phase 6 evaluation and tuning); build Phases 4–5 first | Invite friends now | Testers see the finished, compliant agent and their feedback drives final tuning; no early real-user signal |
 | 25 | Opening line fixed in code (AI + lender + recording notice); unverified AI replies checked against a loan-word list (EN/Hinglish/Devanagari, ₹, 3+ digit numbers) and replaced with a fixed identity question if they leak | Prompt-only rules; a second LLM "judge" call | Free, instant, unit-tested; can over-block (asks for digits again) and misses unlisted paraphrases |
+| 26 | Call-policy check (08:00–19:00 IST, 3 calls/day, 10/week, honour "call me at X") as one pure function; demo mode shows the result, never blocks | Enforce on the website; no check until real calls | Reviewers can demo any time and still see the rule; limits are our assumption (RBI sets none) |
 
 ## Mistakes and gotchas
 
