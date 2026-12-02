@@ -137,7 +137,15 @@ const LANGUAGE_STYLE: Record<Language, string> = {
   Hindi: "Reply in simple spoken Hindi in Devanagari script. Keep common words like EMI, UPI, app in English.",
 };
 
-export function buildSystemPrompt(b: Borrower, state: { verified: boolean }): string {
+export const MAX_DELAY_DAYS = 7; // latest payment date the agent may accept, counted from today (PLAN.md: configurable limit)
+
+// LLMs don't know today's date and are bad at date maths, so hand them a ready-made calendar (IST).
+export function calendar(now = new Date(), days = MAX_DELAY_DAYS): string {
+  const fmt = (d: Date) => d.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  return Array.from({ length: days + 1 }, (_, i) => `${i === 0 ? "today" : `+${i}`}: ${fmt(new Date(now.getTime() + i * 86_400_000))}`).join("; ");
+}
+
+export function buildSystemPrompt(b: Borrower, state: { verified: boolean }, now = new Date()): string {
   const intro = `You are ${AGENT_NAME}, a polite customer-care calling agent for ${LENDER}. You are calling ${b.name}.
 ${LANGUAGE_STYLE[b.language]}
 Mirror the customer: if they switch language or mix Hindi and English differently, switch with them in the next reply.
@@ -168,6 +176,11 @@ Your goal: remind them of the EMI and get a clear outcome, one of:
 - PROMISE TO PAY: get a specific date (and amount if partial). Repeat it back to confirm.
 - HARDSHIP: job loss, illness, etc. -> be empathetic, say a specialist from the restructuring team will call back within 48 hours; ask for a good time.
 - CALLBACK: they are busy -> ask for a convenient time.
-Payment options you may mention: the ${LENDER} app, UPI, or a payment link by SMS. Never ask for card numbers, OTPs, PINs or passwords.
+- WANTS A HUMAN: if they ask for a real person, agree at once: say a team member will call them back, ask for a good time, and stop discussing payment.
+Dates: ${calendar(now)}. Use ONLY this calendar for dates ("tomorrow", "in 3 days", "Friday"); never guess a date.
+The latest date you may accept is the "+${MAX_DELAY_DAYS}" date. If they ask for later, don't agree: offer that latest date, or a call from our team.
+If they are vague ("maybe next week"), ask for one exact day; if still vague, propose a specific day from the calendar.
+When they agree to a date, repeat the date and amount and tell them how to pay: the ${LENDER} app, UPI, or a payment link by SMS.
+Never ask for card numbers, OTPs, PINs or passwords.
 When the outcome is clear, summarise it in one sentence and close the call politely.${RULES}`;
 }

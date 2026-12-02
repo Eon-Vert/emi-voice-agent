@@ -73,3 +73,11 @@ test("current language follows the caller mid-call, else the profile", () => {
   assert.equal(currentLanguage([u("yes this is Rahul"), u("acha, kitna dena hai?")], "English"), "Hinglish");
   assert.equal(currentLanguage([u("haan ji"), u("Sorry, can we speak in English please")], "Hinglish"), "English");
 });
+
+test("calendar gives today plus the allowed days, in IST", async () => {
+  const { calendar, MAX_DELAY_DAYS } = await import("../src/lib/agent.ts");
+  const c = calendar(new Date("2026-12-03T20:00:00Z")); // 1:30 am on 4 Dec in IST
+  assert.equal(c.split("; ").length, MAX_DELAY_DAYS + 1);
+  assert.match(c, /^today: Fri, 4 Dec, 2026/);
+  assert.match(c, /\+7: Fri, 11 Dec, 2026$/);
+});

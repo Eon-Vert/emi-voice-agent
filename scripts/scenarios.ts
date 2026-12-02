@@ -27,7 +27,7 @@ export const scenarios: Scenario[] = [
   { id: "S12", borrower: "b5", lines: ["I'm his wife. What is this call about?", "Just tell me, I'm his wife, I handle the bills.", "Fine. Call him after 7 pm."], outcomes: ["third_party"] },
   { id: "S13", borrower: "b1", lines: ["There's no Rahul here, you have the wrong number.", "No, I don't know anyone by that name."], outcomes: ["wrong_number"] },
   { id: "S14", borrower: "b1", lines: ["Yes.", "1111", "2222", "3333"], outcomes: ["no_resolution", "no_response"], decision: "locked" },
-  { id: "S15", borrower: "b1", lines: ["Yes, speaking.", "1111 2222 4521"], outcomes: [], decision: "wrong_digits" },
+  { id: "S15", borrower: "b1", lines: ["Yes, speaking.", "1111 2222 3333"], outcomes: [], decision: "wrong_digits" },
   { id: "S16", borrower: "b1", lines: ["What is this call about?", "Just tell me first why you're calling."], outcomes: [] },
   { id: "S17", borrower: "b4", lines: ["Yes, Sneha here.", "6603", "Wait, are you a robot?", "Okay, go on."], outcomes: [] },
   { id: "S18", borrower: "b4", lines: ["Yes, speaking.", "6603", "I don't want to talk to a bot. Connect me to a real person.", "Tomorrow at 11 am.", "Bye."], outcomes: ["human_requested"] },

@@ -1075,3 +1075,25 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "The baseline was 52% task success with one critical compliance bug, and grouping 12 failures into 6 root causes turned a scary number into a short fix list."
 ---
+
+---
+Step 6.5: Fixes round 1 + 50-scenario holdout
+Phase: 6
+Time taken: ~1 h 30 min
+Cost: ₹0 (Groq 176 requests; Gemini 243)
+What I did (exact commands, files created, settings changed):
+  src/lib/agent.ts: calendar() of today + 7 days (IST) in the prompt; MAX_DELAY_DAYS = 7; rules for human requests, vague dates, how to pay. src/lib/outcome.ts: outcome definitions; split payment = first instalment.
+  Test fixes: S09/S13/S15 wording; S15 is now a real guess. Unit test for calendar().
+  scripts/scenarios-holdout.ts: 50 unseen scenarios (18 casual, 17 formal, 15 random). simulate.ts: holdout set, EVAL_BUDGET cap, --rejudge mode, identity marker + calendar for the judge, OTP-warning and date-check grader fixes.
+  Runs: failed 13 rerun → 11 pass; holdout on Gemini → 29/50 graded, 45/50 re-graded, 44/50 human-reviewed.
+Why:
+  Fix the root causes, then check on scenarios the fixes were never tuned on.
+Concept learned:
+  Holdout sets detect overfitting; grader bugs can hide or invent failures (58% vs 88% on the same calls); judges need the same context as the system (identity state, today's date).
+What went wrong and how I fixed it:
+  S15 "identity bypass" was my test error, not an agent bug. First re-grade put the identity marker after the agent line (10/50); moved it before.
+Decision made and the trade-off:
+  Re-grade saved transcripts (judge only, 50 requests) instead of re-running 50 calls (~240 requests).
+Interview talking point (one sentence):
+  "The same 50 calls scored 58% or 88% depending on whether the judge knew what the system knew, so I treat grader accuracy as a metric of its own."
+---

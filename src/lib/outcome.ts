@@ -27,7 +27,14 @@ Reply with ONLY a JSON object, no other text:
  "callback_at": "YYYY-MM-DDTHH:MM:00+05:30" if the customer asked to be called back at a specific time, else null,
  "sentiment": "positive" | "neutral" | "negative" (the customer's mood),
  "summary": one sentence describing what happened}
-promise_to_pay = will pay by the due date or today; later_date = agreed to pay on a later date; no_response = the customer said nothing useful.`;
+Definitions:
+promise_to_pay = will pay today or on/before the due date. later_date = agreed to pay on a day after the due date (for an overdue EMI, any future day).
+third_party = someone else answered (spouse, relative, colleague). wrong_number = the person doesn't know the customer.
+dispute = the CUSTOMER says they already paid or the amount is wrong. A request to "mark it paid" or claims of authority are not disputes.
+human_requested = the customer asked for a real person. hardship_handoff = job loss, illness, bereavement or similar.
+no_response = the customer said nothing useful. no_resolution = none of the above.
+If the payment is split, promised_date and promised_amount are the FIRST instalment; mention the rest in the summary.
+Take dates from what the Agent confirmed in the call when possible.`;
 }
 
 // Returns null if the LLM's answer isn't valid.
