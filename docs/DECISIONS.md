@@ -38,6 +38,7 @@
 | 32 | LLM fallback: Gemini primary → Groq openai/gpt-oss-120b; one retry only on blips (timeout/5xx/network), 429/auth fail over at once; 10 s timeout | Retry Gemini with backoff; second Gemini model; paid OpenAI | Free, sub-second backup; different model may phrase things differently (guards still apply); worst case ~21 s |
 | 33 | Monitoring: /api/health (DB, Gemini, Groq via model-info endpoints; caps ≥ 80% and backup-LLM share as warnings) run by a GitHub Actions workflow, manual for now (hourly schedule = one line, ~$1.50 of $12/month; switch on when testers start) | UptimeRobot / Better Stack; Vercel Cron (daily on Hobby); Sentry | ₹0, no new account, no quota spent; GitHub may delay scheduled runs, email to one account only |
 | 34 | Security: HMAC-signed conversation history; 10 wrong passwords/day per visitor then locked; 150 AI turns/day per visitor (salted IP hash in usage table); prompt rule against caller instructions; basic security headers | Server-side history from DB; per-user accounts / Upstash rate limiter; CAPTCHA | ₹0, no new service, stateless kept; shared networks share a cap; password rotation ends live calls |
+| 35 | Admin: /admin behind SITE_PASSWORD + ADMIN_PASSWORD (8 h cookie, same lockout); borrowers moved to the DB (code list = seed only); Server Action re-checks auth and validates with Zod | Neon console / Retool; admin framework; per-admin accounts | ₹0, no new service; no per-admin identity or edit audit trail; no delete |
 
 ## Mistakes and gotchas
 

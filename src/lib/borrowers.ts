@@ -13,6 +13,7 @@ export type Borrower = {
   scenario: string; // what this test case is for
 };
 
+// Seed only: `npm run db:setup` loads these once; after that the DB (edited on /admin) is the source of truth.
 export const borrowers: Borrower[] = [
   {
     id: "b1", name: "Rahul Sharma", phoneLast4: "4521", dateOfBirth: "1990-03-14", language: "English",
@@ -41,6 +42,3 @@ export const borrowers: Borrower[] = [
   },
 ];
 
-export function findBorrower(id: string): Borrower | undefined {
-  return borrowers.find((b) => b.id === id);
-}

@@ -1,8 +1,18 @@
-import { borrowers } from "@/lib/borrowers";
+import { Suspense } from "react";
+import { listBorrowers } from "@/lib/db";
 import Chat from "./Chat";
 
-export default function Home() {
+// Borrowers come from the DB (editable on /admin), so the list is read per request.
+async function ChatWithBorrowers() {
   // Send the browser only what the tester needs, not the loan details.
-  const options = borrowers.map(({ id, name, scenario, phoneLast4, language }) => ({ id, name, scenario, phoneLast4, language }));
+  const options = (await listBorrowers()).map(({ id, name, scenario, phoneLast4, language }) => ({ id, name, scenario, phoneLast4, language }));
   return <Chat borrowers={options} />;
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={<p className="p-4">Loading…</p>}>
+      <ChatWithBorrowers />
+    </Suspense>
+  );
 }

@@ -1,6 +1,5 @@
 import { after, NextResponse } from "next/server";
-import { findBorrower } from "@/lib/borrowers";
-import { conversationIdFor, trySaveTurn } from "@/lib/db";
+import { conversationIdFor, findBorrower, trySaveTurn } from "@/lib/db";
 import { getSTT } from "@/lib/stt";
 import { quotaResponse, takeQuota, takeVisitorQuota, VISITOR_LIMIT_ERROR } from "@/lib/quota";
 import { historyIsGenuine, signHistory, TAMPERED_ERROR } from "@/lib/sign";
@@ -13,7 +12,7 @@ const MAX_BYTES = 2_000_000; // ~1 min of compressed audio; under Vercel's 4.5 M
 export async function POST(request: Request) {
   const form = await request.formData().catch(() => null);
   const audio = form?.get("audio");
-  const borrower = findBorrower(String(form?.get("borrowerId") ?? ""));
+  const borrower = await findBorrower(String(form?.get("borrowerId") ?? "")).catch(() => undefined);
   let history: unknown = null;
   try {
     history = JSON.parse(String(form?.get("history") ?? "[]"));

@@ -877,3 +877,27 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Because the browser carries the conversation, I sign every agent turn with an HMAC so a caller can't forge a 'your loan is waived' line into the AI's memory, one of four layers of prompt-injection defence."
 ---
+
+---
+Step 5: Admin page — borrower profiles, calls, transcripts with per-turn decisions
+Phase: 5
+Time taken: ~45 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  Second password: ADMIN_PASSWORD (new env var; Sevin sets it in .env.local and Vercel). auth.ts: authToken("admin"), cookie admin_auth (8 h). /api/login handles both gates (hidden field area=admin) with the same 10-wrong-per-day lockout. proxy.ts: /admin and /api/admin need the site AND admin cookies; without ADMIN_PASSWORD set, /admin stays locked.
+  Borrowers moved to the DB as the source of truth: db.ts listBorrowers()/findBorrower(); home page and /api/chat, /api/turn read from the DB; src/lib/borrowers.ts is now only the seed and `npm run db:setup` no longer overwrites edits (ON CONFLICT DO NOTHING).
+  src/app/admin/page.tsx: last 50 calls (time IST, borrower, mode, turns, avg LLM ms, outcome + sentiment, open callback, rating, summary) + every borrower as an editable form + "Add a borrower".
+  src/app/admin/actions.ts: Server Action saveBorrower: re-checks both cookies itself, validates with Zod (4-digit phone, YYYY-MM-DD dates, language enum, amount ranges), upserts, refreshes the page.
+  src/app/admin/calls/[id]/page.tsx: one call: outcome, promised date/amount, callback task, tester feedback, and every turn with decision, model, LLM ms, STT ms.
+  Local live test with temporary generated passwords (not saved): site cookie only → /admin/login ✓; wrong admin password → error ✓; admin page lists calls and 5 borrowers + add form ✓; call page shows transcript + decisions ✓; home lists borrowers from DB ✓; no cookies → /login ✓; phone "12a" → "phone: exactly 4 digits" ✓; EMI 8500 → 8600 saved to Neon ✓ (reverted). tsc ✓, lint ✓, tests 24/24 ✓, build ✓.
+Why:
+  PLAN: manage borrower profiles and review outcomes/transcripts without SQL. Due dates were hard-coded; now they can be kept current. The per-turn observability from step 1 becomes visible.
+Concept learned:
+  Defence in depth for admin: a separate, shorter-lived credential; check authorization at the edge (proxy) AND inside each mutation (Server Action), because actions are plain POST endpoints. Validate at the trust boundary (Zod).
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Shared admin password + hand-written pages instead of an admin framework or a DB GUI (Neon console, Retool): ₹0, no new account, matches the existing gate; no per-admin identity or audit trail of who edited what. No delete button: calls reference borrowers, and retention handles old calls.
+Interview talking point (one sentence):
+  "The admin view shows every call turn by turn with which rule decided each reply and how long the LLM took, and borrower profiles are edited behind a second password with server-side validation."
+---

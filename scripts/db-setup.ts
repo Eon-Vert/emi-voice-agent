@@ -12,8 +12,7 @@ for (const stmt of readFileSync("db/schema.sql", "utf8").split(";").map((s) => s
 for (const b of borrowers) {
   await sql`INSERT INTO borrowers VALUES (${b.id}, ${b.name}, ${b.phoneLast4}, ${b.dateOfBirth}, ${b.language},
     ${b.loanId}, ${b.product}, ${b.emiAmount}, ${b.dueDate}, ${b.daysOverdue}, ${b.scenario})
-    ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, emi_amount = EXCLUDED.emi_amount,
-    due_date = EXCLUDED.due_date, days_overdue = EXCLUDED.days_overdue, scenario = EXCLUDED.scenario`;
+    ON CONFLICT (id) DO NOTHING`; // seed only: never overwrite edits made on /admin
 }
 const tables = await sql`SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1`;
 const [{ count }] = await sql`SELECT count(*) FROM borrowers`;

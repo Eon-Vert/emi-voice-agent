@@ -1,6 +1,5 @@
 import { after, NextResponse } from "next/server";
-import { findBorrower } from "@/lib/borrowers";
-import { conversationIdFor, tryCallPolicy, trySaveTurn } from "@/lib/db";
+import { conversationIdFor, findBorrower, tryCallPolicy, trySaveTurn } from "@/lib/db";
 import { quotaResponse, takeQuota, takeVisitorQuota, VISITOR_LIMIT_ERROR } from "@/lib/quota";
 import { historyIsGenuine, signHistory, TAMPERED_ERROR } from "@/lib/sign";
 import { agentReply, errorResponse, logTurn, isValidHistory, overTurnLimit, TURN_LIMIT_ERROR } from "@/lib/turn";
@@ -8,7 +7,7 @@ import { agentReply, errorResponse, logTurn, isValidHistory, overTurnLimit, TURN
 // Stateless: the browser sends the whole conversation each turn; the server re-checks identity every time.
 export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
-  const borrower = findBorrower(String(body?.borrowerId ?? ""));
+  const borrower = await findBorrower(String(body?.borrowerId ?? "")).catch(() => undefined);
   const history: unknown = body?.history;
   if (Array.isArray(history) && overTurnLimit(history.length + 1)) return NextResponse.json(TURN_LIMIT_ERROR, { status: 429 });
   if (!borrower || !isValidHistory(history)) {
