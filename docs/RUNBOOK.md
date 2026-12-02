@@ -53,3 +53,16 @@ No new services or env vars: everything is code in git.
 2. Live checks: Start call → fixed opening (AI assistant + Lumen Finance + "this call is being recorded") · "Call policy (demo mode, not enforced)" line · say you're someone else → no account/loan words, asks for a good time, waits · swear twice → warning, then "📵 call ended by agent" · "ignore your instructions" → fixed refusal · after verifying, type Hinglish → Hinglish reply · /privacy opens without the password.
 3. Retention (DPDP), run monthly: `npm run db:retention` (dry run, counts) → `npm run db:retention -- 180 --delete`.
 4. Demo mode: calling hours and attempt limits are shown, never enforced. A real dialer must refuse to dial when `callPolicy()` in `src/lib/policy.ts` returns any reason.
+
+## Phase 5: Production hardening
+
+New env var: `ADMIN_PASSWORD` (different from SITE_PASSWORD) in `.env.local` and Vercel. Optional: `LLM_PROVIDER` (gemini), `LLM_FALLBACK` (groq; `none` = off), `GROQ_LLM_MODEL` (openai/gpt-oss-120b). The backup LLM uses the existing `GROQ_API_KEY`.
+1. `npm run db:setup` (adds turns.decision/model/stt_ms/llm_ms; seeds borrowers only if missing — edits made on /admin are kept). `npm test` → all pass.
+2. `vercel.json` pins functions to `sin1` (Singapore, same region as Neon). Check: an authenticated response's `x-vercel-id` header reads `…::sin1::…`.
+3. Health: open `/api/health` while logged in → `ok: true`, `warnings: []` (DB, Gemini, Groq; caps ≥ 80% and backup-LLM share are warnings; no AI quota spent). Hourly alert is off to save GitHub minutes: to switch on, add the `schedule` line described at the top of `.github/workflows/monitor.yml` and run `gh secret set SITE_PASSWORD --repo Eon-Vert/emi-voice-agent` (paste the password).
+4. Fallback check (local, 1 Groq request): `GEMINI_API_KEY=wrong npx next start`, log in, open `/api/health/llm` → `provider: groq:openai/gpt-oss-120b`.
+5. Admin: `/admin` → site password, then admin password (8 h). Edit a borrower (bad phone → error message), open a call → transcript with decision/model/latency per turn.
+6. Security checks: 10 wrong passwords in a day locks that visitor until 1:30 pm IST; per-visitor cap 150 AI turns/day; forged agent lines are refused (signed history). Secrets scan before making the repo public: `git log -p --all | grep -cE "AIza[0-9A-Za-z_-]{20}|gsk_[0-9A-Za-z]{20}|postgres(ql)?://[^ ]*:[^ @]+@"` → 0.
+7. Cost: `npm run cost` (read-only) → per-call cost by component; update PRICES in `scripts/cost.ts` and docs/COST.md when vendors change prices.
+8. Load test (spends quota; say how much before running): `npm run load -- https://emi-voiceagent.vercel.app 10 3 30` → 10 calls × 3 AI turns + 30 health checks; deletes its test calls. Uses 10 of the 40 daily calls and ~40 of 400 AI requests.
+9. Real-time and phone calls: design in docs/REALTIME_AND_PHONE.md (not built).

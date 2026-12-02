@@ -993,3 +993,22 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Going from browser turns to real calls means a WebSocket call server with streaming STT, LLM and TTS overlapping to get under a second, sentence-level compliance guards, and a lender-owned 1600 number, for roughly ₹4 per 3-minute call."
 ---
+
+---
+Step 9: RUNBOOK, Phase 5 complete
+Phase: 5
+Time taken: ~10 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  docs/RUNBOOK.md: Phase 5 section (ADMIN_PASSWORD and optional LLM env vars, db:setup, region check, health, fallback check, admin, security checks incl. secrets scan, cost and load scripts, link to the streaming/phone design). PLAN.md: Phase 5 ✅.
+Why:
+  PLAN.md: RUNBOOK at phase end; mark the phase done.
+Concept learned:
+  Hardening is mostly about the hours between deploys: knowing what happened (observability), surviving vendor failures (fallback), noticing problems (health), limiting abuse (security, caps), and knowing the bill (cost).
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Hourly monitoring left off (manual) to save GitHub's free Actions minutes until testers arrive in Phase 6.
+Interview talking point (one sentence):
+  "Phase 5 turned a demo into something I could defend in production: per-turn traces, automatic LLM failover proven under load, signed history against prompt injection, a measured ₹1.7-per-call unit cost, and a halved latency from one region fix."
+---

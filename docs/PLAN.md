@@ -12,7 +12,7 @@ Docs: append each step to BUILD_LOG.md (fixed format), keep DECISIONS.md current
 - Phase 2: browser voice, turn by turn, on Vercel behind the password ✅
 - Phase 3: database, structured outcomes, conversation logs, transcripts, usage limits; share with a few friends as testers (with a feedback form: rating + comment) ✅ (tester sharing deferred to the end, with Phase 6 testing and fine-tuning; docs/TESTER_GUIDE.md ready)
 - Phase 4: compliance built into the design; Hinglish support ✅ (docs/COMPLIANCE.md maps each rule to code; real-call rules run in demo mode)
-- Phase 5: production hardening: concurrency + free-tier load test, retries/failure handling, logging/monitoring/alerts, per-conversation observability (latency per hop, transcript, LLM decisions), secrets management, cost per conversation (free vs paid at scale), security (password, borrower data, rate limiting, prompt-injection defence), admin page (borrower profiles, outcomes, transcripts), path to real-time streaming and phone calls
+- Phase 5: production hardening: concurrency + free-tier load test, retries/failure handling, logging/monitoring/alerts, per-conversation observability (latency per hop, transcript, LLM decisions), secrets management, cost per conversation (free vs paid at scale), security (password, borrower data, rate limiting, prompt-injection defence), admin page (borrower profiles, outcomes, transcripts), path to real-time streaming and phone calls ✅ (docs/COST.md, docs/REALTIME_AND_PHONE.md; hourly alert built but off)
 - Phase 6: testing and evaluation with before/after metrics
 - Phase 7: case-study write-up
 - Later (optional, paid): real-time streaming and real phone calls (Exotel/Plivo/Twilio; KYC, DLT)
