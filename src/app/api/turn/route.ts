@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { findBorrower } from "@/lib/borrowers";
+import { trySaveTurn } from "@/lib/db";
 import { getSTT } from "@/lib/stt";
 import { agentReply, errorResponse, isValidHistory, MAX_MESSAGES } from "@/lib/turn";
 
@@ -29,8 +30,11 @@ export async function POST(request: Request) {
     const t1 = Date.now();
     // Silence or noise: don't spend an LLM call, ask the browser to listen again.
     if (!transcript) return NextResponse.json({ transcript: "", reply: "", timings: { sttMs: t1 - t0, llmMs: 0 } });
-    const result = await agentReply(borrower, [...history, { role: "user", text: transcript.slice(0, 1000) }]);
-    return NextResponse.json({ transcript, ...result, timings: { sttMs: t1 - t0, llmMs: Date.now() - t1 } });
+    const heard = transcript.slice(0, 1000);
+    const result = await agentReply(borrower, [...history, { role: "user", text: heard }]);
+    const llmMs = Date.now() - t1;
+    const conversationId = await trySaveTurn(form?.get("conversationId"), borrower.id, "voice", heard, result.reply);
+    return NextResponse.json({ transcript: heard, ...result, conversationId, timings: { sttMs: t1 - t0, llmMs } });
   } catch (e) {
     const { body: err, status } = errorResponse(e);
     return NextResponse.json(err, { status });

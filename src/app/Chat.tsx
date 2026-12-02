@@ -17,6 +17,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
   const [voice, setVoice] = useState<"off" | "listening" | "thinking" | "speaking">("off");
   const [bargeIn, setBargeIn] = useState(false);
   const [lastTimings, setLastTimings] = useState("");
+  const conversationIdRef = useRef<string | null>(null); // DB id of the current call
   const stopRef = useRef<AbortController | null>(null);
   const historyRef = useRef<Msg[]>([]);
   useEffect(() => { historyRef.current = history; }, [history]); // the voice loop reads the latest history
@@ -60,11 +61,13 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
         form.append("audio", heard.audio, "turn.wav");
         form.append("borrowerId", borrowerId);
         form.append("history", JSON.stringify(historyRef.current));
+        if (conversationIdRef.current) form.append("conversationId", conversationIdRef.current);
         const t0 = performance.now();
         const res = await fetch("/api/turn", { method: "POST", body: form });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error ?? "Request failed");
         if (!data.transcript) continue; // silence/noise: listen again
+        if (data.conversationId) conversationIdRef.current = data.conversationId;
         const total = Math.round(performance.now() - t0);
         const net = total - data.timings.sttMs - data.timings.llmMs;
         const hops = `silence wait ${heard.vadWaitMs} ms · network ${net} ms · STT ${data.timings.sttMs} ms · LLM ${data.timings.llmMs} ms`;
@@ -99,10 +102,11 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ borrowerId, history: next }),
+        body: JSON.stringify({ borrowerId, history: next, conversationId: next.length ? conversationIdRef.current : null }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Request failed");
+      if (data.conversationId) conversationIdRef.current = data.conversationId;
       setHistory([...next, { role: "assistant", text: data.reply }]);
       setStatus({ verified: data.verified, locked: data.locked });
     } catch (e) {
@@ -137,7 +141,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
           id="borrower"
           value={borrowerId}
           disabled={voice !== "off"}
-          onChange={(e) => { setBorrowerId(e.target.value); setHistory([]); setError(""); }}
+          onChange={(e) => { setBorrowerId(e.target.value); setHistory([]); conversationIdRef.current = null; setError(""); }}
           className="rounded border px-2 py-1"
         >
           {borrowers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}

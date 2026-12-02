@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { findBorrower } from "@/lib/borrowers";
+import { trySaveTurn } from "@/lib/db";
 import { agentReply, errorResponse, isValidHistory } from "@/lib/turn";
 
 // Stateless: the browser sends the whole conversation each turn; the server re-checks identity every time.
@@ -11,7 +12,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Bad request" }, { status: 400 });
   }
   try {
-    return NextResponse.json(await agentReply(borrower, history));
+    const result = await agentReply(borrower, history);
+    const last = history.at(-1);
+    const conversationId = await trySaveTurn(body.conversationId, borrower.id, "text", last?.role === "user" ? last.text : null, result.reply);
+    return NextResponse.json({ ...result, conversationId });
   } catch (e) {
     const { body: err, status } = errorResponse(e);
     return NextResponse.json(err, { status });

@@ -429,3 +429,26 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I put the outcome list in a database CHECK constraint, so even if the LLM invents a new outcome label, the bad row is rejected instead of silently polluting the reports."
 ---
+
+---
+Step 3: Save every turn to the database
+Phase: 3
+Time taken: ~25 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  src/lib/db.ts: Neon client + saveTurn (creates a conversation on the first reply, appends user/agent messages to turns; marks it voice if any turn was spoken).
+  /api/chat and /api/turn: save after each agent reply and return conversationId; Chat.tsx sends it back each turn, resets it on Start call / borrower change.
+  Checked with a throwaway script: same id reused, 3 turns saved, mode → voice, a mismatched borrower gets a new conversation; test rows deleted.
+Why:
+  The transcript is the raw material for outcomes, caps, feedback and Phase 6 evaluation.
+Concept learned:
+  The browser's conversation id is untrusted input: reuse it only if it's an open conversation for the same borrower.
+  Logging must not break the product: a DB failure is logged and the call continues.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Write after the reply (simple, one place) instead of before the LLM call: a turn whose LLM call fails isn't saved.
+  The browser still sends full history (identity check unchanged); the DB is a record, not the source of truth, yet.
+Interview talking point (one sentence):
+  "I made transcript logging fail-open — if the database is down the call goes on — because losing a log line is cheaper than dropping a borrower mid-call."
+---
