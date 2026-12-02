@@ -4,6 +4,7 @@ import type { ChatMessage } from "./llm/types";
 
 export const MAX_VERIFY_ATTEMPTS = 3;
 export const LENDER = "Lumen Finance"; // fictional lender
+export const AGENT_NAME = "Lebron James";
 
 // Identity is checked by CODE, not by the AI: loan details only enter the prompt after this returns true.
 // A message counts only if it has exactly one 4+ digit number (blocks "1111 2222 3333 ..." guessing),
@@ -55,8 +56,32 @@ export const LOCKED_REPLY = `Sorry, I can't verify your identity, so I can't con
 export const WRONG_DIGITS_REPLY =
   "Sorry, those digits don't match our records. Could you please say the last 4 digits of your registered mobile number again, one digit at a time?";
 
+// Fixed opening, no AI call: AI disclosure + lender + recording notice must be said word for word (COMPLIANCE.md).
+export function openingLine(b: Borrower): string {
+  if (b.language === "Hindi")
+    return `नमस्ते, मैं लेब्रॉन जेम्स हूँ, ${LENDER} की ओर से एक AI असिस्टेंट। यह कॉल रिकॉर्ड की जा रही है। क्या मेरी बात ${b.name} जी से हो रही है?`;
+  if (b.language === "Hinglish")
+    return `Namaste, main ${AGENT_NAME} hoon, ${LENDER} ki taraf se ek AI assistant. Yeh call record ki ja rahi hai. Kya meri baat ${b.name} ji se ho rahi hai?`;
+  return `Hello, this is ${AGENT_NAME}, an AI assistant calling on behalf of ${LENDER}. This call is being recorded. Am I speaking with ${b.name}?`;
+}
+
+// Before identity is verified, a reply must not hint at a debt (RBI: no disclosure to third parties).
+// Checked by CODE on every unverified reply, because the prompt alone once let "aapke account ke silsile mein" through.
+const LOAN_WORDS =
+  /\bEMIs?\b|\b(loans?|accounts?|dues?|overdue|payments?|pay|paid|amount|rupees?|rs\.?|outstanding|balance|instal+ments?|kisht|qist|bakaya|baaki|udhaar|rakam|bhugtan|khata|khate)\b|₹|\d{3,}|लोन|ईएमआई|खाता|खाते|अकाउंट|बकाया|किश्त|क़िस्त|किस्त|भुगतान|रकम|रक़म|रुपये|रुपए|उधार/i;
+export function leaksLoanInfo(text: string): boolean {
+  return LOAN_WORDS.test(text);
+}
+
+// Fixed safe reply used when the AI's unverified reply would have leaked.
+export function identityQuestion(b: Borrower): string {
+  if (b.language === "Hindi") return "सुरक्षा के लिए, कृपया अपने रजिस्टर्ड मोबाइल नंबर के आखिरी 4 अंक बताइए।";
+  if (b.language === "Hinglish") return "Security ke liye, please apne registered mobile number ke last 4 digits bataiye.";
+  return "For security, could you please tell me the last 4 digits of your registered mobile number?";
+}
+
 export function buildSystemPrompt(b: Borrower, state: { verified: boolean }): string {
-  const intro = `You are Emi, a polite customer-care calling agent for ${LENDER}. You are calling ${b.name}.
+  const intro = `You are ${AGENT_NAME}, a polite customer-care calling agent for ${LENDER}. You are calling ${b.name}.
 Start in ${b.language}; if the customer switches language, switch with them.`;
 
   if (!state.verified) {
@@ -65,7 +90,7 @@ Start in ${b.language}; if the customer switches language, switch with them.`;
 You do NOT yet know anything about this customer's account. Your only goals right now:
 1. Confirm you are speaking with ${b.name}.
 2. Ask them to confirm the last 4 digits of their registered mobile number, for security.
-Say you are calling "regarding your account" and nothing more specific: never mention loans, EMIs, amounts or dues.
+Never say why you are calling: no loans, EMIs, accounts, payments, amounts or dues. If asked, say you can explain once identity is confirmed.
 If the person says they are not ${b.name}, do not say why you are calling (not even "account"); just ask when would be a good time to reach ${b.name}, thank them and end.
 If the digits they give are wrong, say they don't match and ask them to try again. Never tell them the correct digits.${RULES}`;
   }

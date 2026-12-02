@@ -28,6 +28,7 @@
 | 22 | Sarvam Bulbul v4 Flash TTS (Roopa: hi recovery / en conversational) as a per-call option (default browser), via a server route; STT stays Groq | Sarvam for STT too; Sarvam default | Better Indian voice where it matters; ₹100 credits ≈ 30 calls, so opt-in |
 | 23 | Daily caps in a Postgres usage table (atomic upsert, fail closed) + 20-turn per-call cap; caps below vendor limits | Upstash/Redis rate limiter; per-tester accounts; rely on vendor 429s | No new service; one global budget, so a heavy tester can use it all |
 | 24 | Defer sharing with testers to the end (with Phase 6 evaluation and tuning); build Phases 4–5 first | Invite friends now | Testers see the finished, compliant agent and their feedback drives final tuning; no early real-user signal |
+| 25 | Opening line fixed in code (AI + lender + recording notice); unverified AI replies checked against a loan-word list (EN/Hinglish/Devanagari, ₹, 3+ digit numbers) and replaced with a fixed identity question if they leak | Prompt-only rules; a second LLM "judge" call | Free, instant, unit-tested; can over-block (asks for digits again) and misses unlisted paraphrases |
 
 ## Mistakes and gotchas
 

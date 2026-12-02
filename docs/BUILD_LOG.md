@@ -647,3 +647,25 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I mapped each RBI, TRAI and DPDP rule to the exact line of code that enforces it — and where a rule only applies to real phone calls, the demo shows 'a real call would be blocked here' instead of blocking the reviewer."
 ---
+
+---
+Step 2: Fixed opening line + identity guard
+Phase: 4
+Time taken: ~20 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  Agent renamed Emi → Lebron James (AGENT_NAME constant).
+  src/lib/agent.ts: openingLine() (fixed text per language: AI assistant + Lumen Finance + "this call is being recorded" + "am I speaking with…?"); leaksLoanInfo() (English, Hinglish and Devanagari loan words, ₹, 3+ digit numbers); identityQuestion() (fixed safe fallback). Unverified prompt no longer allows "regarding your account".
+  src/lib/turn.ts: first turn returns the opening with no AI call; every unverified AI reply is checked, a leaking one is replaced by identityQuestion().
+  scripts/agent.test.mjs: 2 new tests (leak words, opening disclosures). npm test 11/11 ✓, tsc ✓, lint ✓.
+Why:
+  Live test: agent said "aapke account ke silsile mein" before identity was confirmed. A prompt is a request; code is a guarantee.
+Concept learned:
+  Output guardrail: check the model's reply after generation and swap in fixed text if it breaks a rule (deterministic, testable, zero extra cost).
+What went wrong and how I fixed it:
+  The leak came from my own prompt, which allowed "regarding your account" → removed it and added the code check.
+Decision made and the trade-off:
+  Word-list guard instead of a second AI "judge" call: free, instant, testable; may over-block a harmless reply (it then asks for the digits again) and misses paraphrases not on the list.
+Interview talking point (one sentence):
+  "Compliance-critical lines — AI disclosure, recording notice, no debt talk before verification — are enforced by code, not by asking the model nicely, and each has a unit test."
+---

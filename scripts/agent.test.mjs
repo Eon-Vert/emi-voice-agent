@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { messageVerifies, verificationState } from "../src/lib/agent.ts";
+import { leaksLoanInfo, messageVerifies, openingLine, verificationState } from "../src/lib/agent.ts";
 
 test("messageVerifies", () => {
   assert.ok(messageVerifies("it's 4521", "4521"));
@@ -35,4 +35,23 @@ test("verificationState flags a wrong number as the newest answer", () => {
   assert.equal(verificationState([u("Hi, I'm Priya"), u("7733")], "7788").lastFailed, true);
   assert.equal(verificationState([u("7733"), u("sorry, what?")], "7788").lastFailed, false);
   assert.equal(verificationState([u("7733"), u("7788")], "7788").verified, true);
+});
+
+test("unverified replies can't hint at a loan", () => {
+  for (const t of ["Main aapke account ke silsile mein call kar rahi hoon", "about your EMI", "your loan", "Rs 4,500 is due",
+    "आपके लोन के बारे में", "payment pending hai", "₹500"])
+    assert.ok(leaksLoanInfo(t), t);
+  for (const t of ["Hi, I'm Lebron James. Am I speaking with Rahul Sharma?", "Kya aap Priya Nair ji hain?", "Please tell me the last 4 digits.",
+    "When would be a good time to reach Rahul?"])
+    assert.ok(!leaksLoanInfo(t), t);
+});
+
+test("opening line discloses AI, lender and recording, and no loan words", () => {
+  for (const language of ["English", "Hindi", "Hinglish"]) {
+    const line = openingLine({ name: "Rahul Sharma", language });
+    assert.match(line, /AI/);
+    assert.match(line, /Lumen Finance/);
+    assert.match(line, /record|रिकॉर्ड/);
+    assert.ok(!leaksLoanInfo(line), line);
+  }
 });
