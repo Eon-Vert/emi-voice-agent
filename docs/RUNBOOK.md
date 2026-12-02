@@ -11,3 +11,8 @@ Exact steps only. Updated at the end of each phase.
 5. `git config user.email "142684624+Eon-Vert@users.noreply.github.com"`
 6. `git commit --amend --reset-author --no-edit`
 7. `gh repo create emi-voice-agent --private --source=. --remote=origin --push`
+8. Create `.env.local` in the project with `SITE_PASSWORD=<password>` (never commit it).
+9. `echo '!.env.example' >> .gitignore && printf 'SITE_PASSWORD=\n' > .env.example`
+10. `git check-ignore -v .env.local` → must print the `.env*` rule.
+11. `git add -A && git commit -m "Add env template and project docs" && git push`
+12. Browser GitHub login = Eon-Vert → vercel.com/signup (Hobby, Continue with GitHub) → GitHub app on "Only select repositories: emi-voice-agent" → Import → add env var SITE_PASSWORD → Deploy.

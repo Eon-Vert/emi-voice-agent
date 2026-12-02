@@ -20,3 +20,5 @@
 - Several GitHub accounts on one Mac: pushing as the right account doesn't make commits show as that account. Set `git config user.email` per repo.
 - Node 25 locally vs Node 22/24 on Vercel: first suspect for "works locally, breaks on Vercel".
 - Free-tier limits change often (Gemini cut its free tier in Oct 2026). Re-check official pages before relying on them.
+- Always `cd` into the project (check with `pwd`) before creating files or running npm; twice now a file landed in the home folder.
+- `mv`/`cp` silently overwrite an existing file (lost .env.local this way). Use `mv -i` to be asked first.

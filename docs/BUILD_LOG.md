@@ -64,3 +64,49 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I separated who can push from who is recorded as author, and kept the repo private with .env files ignored from day one."
 ---
+
+---
+Step 4: Environment variables and site password
+Phase: 0
+Time taken: ~20 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  touch .env.local && open -e .env.local → SITE_PASSWORD=… (never committed)
+  echo '!.env.example' >> .gitignore
+  printf 'SITE_PASSWORD=\n' > .env.example
+  git check-ignore -v .env.local → ignored by .gitignore:34 (.env*)
+  git add -A && git commit -m "Add env template and project docs" && git push
+Why:
+  Secrets live outside the code; each environment (laptop, Vercel) supplies its own values.
+Concept learned:
+  process.env; .env.local (secret, ignored) vs .env.example (names only, committed); NEXT_PUBLIC_ variables reach the browser, others stay server-only.
+What went wrong and how I fixed it:
+  1) .env.local was created in my home folder (terminal wasn't in the project). Moved it in with mv, trashed the empty leftover.
+  2) .gitignore's .env* also blocked .env.example; added the !.env.example exception.
+  3) Re-ran the mv command later and the empty leftover overwrote the real .env.local (mv overwrites silently). Re-entered the password.
+Decision made and the trade-off:
+  Own server-side password check (free, educational) instead of Vercel's paid password protection or a secrets manager.
+Interview talking point (one sentence):
+  "Secrets are never in code: they're server-only environment variables, and I verified with git check-ignore that the real values can't be committed."
+---
+
+---
+Step 5: Deploy to Vercel
+Phase: 0
+Time taken: ~25 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  Confirmed browser GitHub login = Eon-Vert. Signed up at vercel.com (Hobby, Continue with GitHub).
+  Installed Vercel GitHub app with access to ONLY emi-voice-agent. Imported repo (preset Next.js), added env var SITE_PASSWORD, deployed.
+  Live at https://emi-voiceagent.vercel.app. Bookmarked Dashboard → Usage. Pushes to main now auto-deploy.
+Why:
+  Puts the app online and sets up push-to-deploy (CI/CD).
+Concept learned:
+  Build vs run; serverless functions (no long-lived connections); production vs preview deployments; env var scopes; least-privilege app permissions; changed env vars need a redeploy.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Vercel Hobby over Netlify/Cloudflare/Render: native Next.js and auto-deploy, at the cost of serverless limits that rule out real-time streaming for now.
+Interview talking point (one sentence):
+  "Every git push auto-deploys to Vercel, and the Vercel app only has access to the one repo it needs."
+---
