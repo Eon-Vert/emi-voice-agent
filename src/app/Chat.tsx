@@ -179,6 +179,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-2xl flex-col gap-4 p-4">
       <h1 className="text-xl font-semibold">EMI Agent — text test</h1>
+      <p className="text-xs text-zinc-500">Demo with fictional borrowers: don&apos;t enter real personal details. Test calls are stored and deleted after 180 days. <a href="/privacy" className="underline">Privacy notice</a></p>
 
       <section className="flex flex-col gap-2 rounded border p-3 text-sm">
         <label htmlFor="borrower" className="font-medium">Test borrower (you play this person)</label>

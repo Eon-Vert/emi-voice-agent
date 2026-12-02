@@ -716,3 +716,25 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "The agent can't threaten, shame, promise a waiver or upsell, because code checks every reply before it's spoken, and abusive callers get exactly one scripted warning before the call ends."
 ---
+
+---
+Step 5: DPDP privacy notice + retention script
+Phase: 4
+Time taken: ~20 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  src/app/privacy/page.tsx: public notice (no password; proxy.ts matcher excludes /privacy): what is collected, why, processors (Neon, Vercel, Gemini, Groq, Sarvam; free tiers may use inputs), 180-day deletion, how to ask for deletion.
+  Links: login page + one-line notice above the demo ("don't enter real personal details").
+  scripts/retention.ts + `npm run db:retention` (dry run: counts) / `npm run db:retention -- 180 --delete` (deletes conversations older than N days; turns, outcomes, callbacks, feedback cascade). Dry run ✓: 0 to delete.
+  tsc ✓, lint ✓, tests 16/16 ✓, next build ✓.
+Why:
+  DPDP Act s.5 notice before collecting data; s.8(7) erase once the purpose ends. RBI 100P: real call recordings kept 6 months → 180 days.
+Concept learned:
+  Data minimisation + retention: store only what's needed (text, not audio), say so up front, and delete on a schedule; ON DELETE CASCADE makes one DELETE remove every linked row.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Manual script with dry-run default instead of a scheduled job: no accidental deletion and no new service; someone has to run it (RUNBOOK). Upgrade: Vercel Cron calling a protected route.
+Interview talking point (one sentence):
+  "Every test call is covered by a public DPDP notice, voice is never stored, and a dry-run-by-default retention script deletes transcripts after RBI's 6-month window with one cascading DELETE."
+---

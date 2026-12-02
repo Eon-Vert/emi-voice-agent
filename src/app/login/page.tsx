@@ -17,6 +17,7 @@ export default function LoginPage({ searchParams }: Props) {
         <input id="password" name="password" type="password" required autoFocus className="rounded border px-3 py-2" />
         <Suspense fallback={null}><ErrorMessage searchParams={searchParams} /></Suspense>
         <button type="submit" className="rounded bg-black px-3 py-2 text-white">Enter</button>
+        <a href="/privacy" className="text-xs underline">Privacy notice</a>
       </form>
     </main>
   );
