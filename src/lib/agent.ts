@@ -9,8 +9,25 @@ export const LENDER = "Lumen Finance"; // fictional lender
 // A message counts only if it has exactly one 4+ digit number (blocks "1111 2222 3333 ..." guessing),
 // and that number ends with the phone's last 4 ("4521" or the full "98765 44521" both pass).
 export function messageVerifies(text: string, phoneLast4: string): boolean {
-  const numbers = text.replace(/(\d)[\s-]+(?=\d)/g, "$1").match(/\d{4,}/g) ?? [];
+  const numbers = spokenToDigits(text).replace(/(\d)[\s-]+(?=\d)/g, "$1").match(/\d{4,}/g) ?? [];
   return numbers.length === 1 && numbers[0].length <= 12 && numbers[0].endsWith(phoneLast4);
+}
+
+// Spoken digits → numerals, since STT often writes "saat saat aath aath" / "सात सात आठ आठ" / "seven seven".
+// साथ ("with") is Whisper's usual spelling of सात (seven). Runs of digit words join into one number.
+const DIGIT_WORDS: Record<string, string> = {
+  zero: "0", one: "1", two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8", nine: "9",
+  shunya: "0", ek: "1", do: "2", teen: "3", char: "4", chaar: "4", panch: "5", paanch: "5", che: "6", chhe: "6", chah: "6",
+  saat: "7", aath: "8", nau: "9",
+  शून्य: "0", जीरो: "0", ज़ीरो: "0", एक: "1", दो: "2", तीन: "3", चार: "4", पांच: "5", पाँच: "5", छह: "6", छः: "6", छे: "6",
+  सात: "7", साथ: "7", आठ: "8", नौ: "9", नो: "9",
+};
+const WORD = `(?:${Object.keys(DIGIT_WORDS).join("|")})`;
+const RUN = new RegExp(`(?<![\\p{L}\\p{M}])${WORD}(?:[\\s,.-]+${WORD})*(?![\\p{L}\\p{M}])`, "giu");
+export function spokenToDigits(text: string): string {
+  return text
+    .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)) // Devanagari numerals
+    .replace(RUN, (run) => run.split(/[\s,.-]+/).map((w) => DIGIT_WORDS[w.toLowerCase()]).join(""));
 }
 
 export function verificationState(history: ChatMessage[], phoneLast4: string) {
@@ -20,7 +37,7 @@ export function verificationState(history: ChatMessage[], phoneLast4: string) {
     if (m.role !== "user") continue;
     if (failed >= MAX_VERIFY_ATTEMPTS) break; // locked: later answers don't count
     if (messageVerifies(m.text, phoneLast4)) return { verified: true, locked: false, lastFailed: false };
-    lastFailed = /\d{4,}/.test(m.text.replace(/[\s-]/g, "")); // only number attempts count as failures
+    lastFailed = /\d{4,}/.test(spokenToDigits(m.text).replace(/[\s-]/g, "")); // only number attempts count as failures
     if (lastFailed) failed++;
   }
   return { verified: false, locked: failed >= MAX_VERIFY_ATTEMPTS, lastFailed };

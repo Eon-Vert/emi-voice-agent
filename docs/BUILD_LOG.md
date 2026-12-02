@@ -538,3 +538,24 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I picked a TTS persona tuned for recovery calls and kept the same voice across Hindi and English, so the borrower hears one consistent agent."
 ---
+
+---
+Step 4e: Identity check accepts spoken digits
+Phase: 3
+Time taken: ~15 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  src/lib/agent.ts: spokenToDigits() turns runs of digit words (English, Roman Hindi, Devanagari, Devanagari numerals) into numbers before the identity check; also used when counting failed attempts.
+  scripts/agent.test.mjs: new test using Whisper's real output "साथ साथ, आठ आठ"; npm test 9/9 pass.
+  Live test also confirmed: Sarvam Roopa voice works (TTS start ~1.9 s).
+Why:
+  Live test: Sevin said the right digits for Priya (7788) in Hindi; Whisper wrote words, the check only saw numerals → "digits don't match".
+Concept learned:
+  Voice turns structured input (numbers, dates) into words; normalise STT text before any code rule reads it. Whisper also misspells सात (seven) as साथ (with).
+What went wrong and how I fixed it:
+  Correct spoken answer rejected → normaliser + regression test from the real transcript.
+Decision made and the trade-off:
+  Word list in code instead of asking the LLM to read the digits: deterministic and testable; misses unusual phrasings ("double seven", "seventy-seven") for now.
+Interview talking point (one sentence):
+  "My identity check worked in text but failed in voice because Whisper wrote 'saat saat aath aath' as Hindi words — so I added a normalisation layer between STT and business rules, with the real failing transcript as a regression test."
+---
