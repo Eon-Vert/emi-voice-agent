@@ -1,0 +1,22 @@
+# Decisions and Lessons
+
+## Decisions
+
+| # | Decision | Alternatives | Why |
+|---|----------|--------------|-----|
+| 1 | Turn-by-turn browser voice on Vercel serverless | Real-time streaming (WebSocket server, LiveKit/Pipecat WebRTC) | Free and simple; costs natural interruptions and adds latency (~2–4 s vs <1 s target) |
+| 2 | Swappable interfaces for STT, LLM, TTS and channel, chosen by env vars | Call each vendor directly | Swap free → paid, or web → phone, by config instead of rewrite ("ports and adapters") |
+| 3 | STT: Groq Whisper large-v3-turbo; backups Deepgram ($200 credit, no card), Sarvam (Hinglish) | Browser Web Speech API, AssemblyAI | Most generous free audio allowance, no card, stops at limit (429) |
+| 4 | LLM: Gemini Flash-Lite free tier; backup Groq gpt-oss-120b | OpenRouter free models | ~500 req/day vs Groq's ~200K tokens/day (~8 conversations). Free-tier data is used by Google → mock data only |
+| 5 | TTS: browser speechSynthesis; upgrade Sarvam Bulbul / ElevenLabs free | Paid TTS now | ₹0 and unlimited; robotic voice is acceptable for learning |
+| 6 | DB: Neon Postgres free; backup Supabase | Supabase first | No card, suspends instead of charging, doesn't pause after a week idle |
+| 7 | One full-stack Next.js app (TypeScript, App Router) | Vite + separate Express backend | One project, one deploy, Vercel-native |
+| 8 | Private GitHub repo under Eon-Vert | Public repo | Avoid leaked keys; go public after a secrets check |
+
+## Mistakes and gotchas
+
+- "ENOENT … package.json" = wrong folder. Run `pwd`, then `cd` into the project.
+- Don't run create-next-app from inside the project; it makes a nested duplicate.
+- Several GitHub accounts on one Mac: pushing as the right account doesn't make commits show as that account. Set `git config user.email` per repo.
+- Node 25 locally vs Node 22/24 on Vercel: first suspect for "works locally, breaks on Vercel".
+- Free-tier limits change often (Gemini cut its free tier in Oct 2026). Re-check official pages before relying on them.
