@@ -21,6 +21,9 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
   const [ttsVendor, setTtsVendor] = useState<"browser" | "sarvam">("browser"); // Sarvam spends paid credits, so off by default
   const [lastTimings, setLastTimings] = useState("");
   const [outcome, setOutcome] = useState<CallOutcome | null>(null);
+  const [rating, setRating] = useState(0);
+  const [comment, setComment] = useState("");
+  const [feedbackSent, setFeedbackSent] = useState(false);
   const conversationIdRef = useRef<string | null>(null); // DB id of the current call
   const stopRef = useRef<AbortController | null>(null);
   const historyRef = useRef<Msg[]>([]);
@@ -141,8 +144,23 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
     }
   }
 
+  async function sendFeedback(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    const res = await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ conversationId: conversationIdRef.current, rating, comment }),
+    });
+    if (res.ok) setFeedbackSent(true);
+    else setError((await res.json().catch(() => null))?.error ?? "Couldn't save feedback.");
+  }
+
   function startCall() {
     setOutcome(null);
+    setRating(0);
+    setComment("");
+    setFeedbackSent(false);
     setStatus({ verified: false, locked: false });
     send([]);
   }
@@ -229,6 +247,25 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
           {outcome.callback && <p>📞 Callback task created for a human agent.</p>}
         </section>
       )}
+
+      {outcome && (feedbackSent ? (
+        <p role="status" className="text-sm">Thanks for the feedback! Press Restart call to try another scenario.</p>
+      ) : (
+        <form onSubmit={sendFeedback} className="flex flex-col gap-2 rounded border p-3 text-sm">
+          <fieldset className="flex items-center gap-2">
+            <legend className="mb-1 font-semibold">How did the agent do? (1 = poor, 5 = great)</legend>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <label key={n} className={`cursor-pointer rounded border px-3 py-1 has-[:focus-visible]:ring-2 ${rating === n ? "bg-black text-white" : ""}`}>
+                <input type="radio" name="rating" value={n} checked={rating === n} onChange={() => setRating(n)} className="sr-only" />
+                {n}
+              </label>
+            ))}
+          </fieldset>
+          <label htmlFor="comment" className="font-medium">What felt off or went well? (optional)</label>
+          <textarea id="comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} rows={3} className="rounded border px-2 py-1" />
+          <button type="submit" disabled={!rating} className="self-start rounded bg-black px-3 py-1.5 text-white disabled:opacity-50">Send feedback</button>
+        </form>
+      ))}
 
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 

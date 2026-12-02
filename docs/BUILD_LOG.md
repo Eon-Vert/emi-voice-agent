@@ -585,3 +585,24 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I put a daily quota in front of every free-tier call — one atomic Postgres upsert per request, failing closed — so sharing the demo with friends can't take the service down for the day or spend my Sarvam credits."
 ---
+
+---
+Step 6: Tester feedback form
+Phase: 3
+Time taken: ~20 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  src/app/api/feedback/route.ts: saves rating 1–5 + optional comment (≤1,000 chars) for an ended call; sending again replaces it.
+  Chat.tsx: after the outcome card, "How did the agent do?" 1–5 buttons (keyboard-accessible radio group) + comment box + Send; then a thank-you line.
+  Also verified: DAILY_CAP_CONVERSATION=0 locally → Start call shows the friendly limit message.
+Why:
+  Friends' ratings and comments are the first real user signal, and tie to a transcript + outcome for Phase 6 analysis.
+Concept learned:
+  Feedback linked to the exact conversation is far more useful than a general survey: a low rating can be read alongside its transcript.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Only after End call (the id must be a real, ended call); one feedback per call, last answer wins. No tester names → anonymous, easy to share, but can't follow up.
+Interview talking point (one sentence):
+  "Every rating is stored against its transcript and extracted outcome, so a 2-star call becomes a debuggable test case instead of an anonymous complaint."
+---
