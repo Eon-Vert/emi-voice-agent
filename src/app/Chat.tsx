@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createListener, type HeardTurn } from "@/lib/voice/listen";
 import { browserTTS } from "@/lib/tts/browser";
+import { sarvamTTS } from "@/lib/tts/sarvam";
 
 type Msg = { role: "user" | "assistant"; text: string };
 type CallOutcome = { outcome: string; promised_date: string | null; promised_amount: number | null; sentiment: string; summary: string; callback: boolean };
@@ -17,6 +18,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
   const [error, setError] = useState("");
   const [voice, setVoice] = useState<"off" | "listening" | "thinking" | "speaking">("off");
   const [bargeIn, setBargeIn] = useState(false);
+  const [ttsVendor, setTtsVendor] = useState<"browser" | "sarvam">("browser"); // Sarvam spends paid credits, so off by default
   const [lastTimings, setLastTimings] = useState("");
   const [outcome, setOutcome] = useState<CallOutcome | null>(null);
   const conversationIdRef = useRef<string | null>(null); // DB id of the current call
@@ -28,7 +30,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
   // Voice loop: listen → /api/turn → show transcript + reply → listen again, until stopped.
   async function startVoice() {
     setError("");
-    const tts = browserTTS(); // one vendor today; a picker comes with the second
+    const tts = ttsVendor === "sarvam" ? sarvamTTS() : browserTTS();
     let listener: Awaited<ReturnType<typeof createListener>>;
     try {
       // Only fires while the mic is on during agent speech, i.e. when barge-in is allowed.
@@ -192,6 +194,13 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
           <label className="flex items-center gap-1">
             <input type="checkbox" checked={bargeIn} onChange={(e) => setBargeIn(e.target.checked)} disabled={voice !== "off"} />
             Allow interrupting (use headphones)
+          </label>
+          <label className="flex items-center gap-1">
+            Voice
+            <select value={ttsVendor} onChange={(e) => setTtsVendor(e.target.value as "browser" | "sarvam")} disabled={voice !== "off"} className="rounded border px-1">
+              <option value="browser">Browser (free)</option>
+              <option value="sarvam">Sarvam (uses credits)</option>
+            </select>
           </label>
           <span aria-live="polite">
             {voice === "listening" ? "Listening… pause to finish your turn" : voice === "thinking" ? "Thinking…" : voice === "speaking" ? "Agent speaking…" : ""}

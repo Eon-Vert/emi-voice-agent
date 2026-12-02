@@ -494,3 +494,28 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "One Zod schema is both the TypeScript type and the runtime gate on the model's JSON, so the code, the validator and the DB constraint can't drift apart silently."
 ---
+
+---
+Step 4c: Sarvam voice as a per-call option
+Phase: 3
+Time taken: ~25 min
+Cost: ₹0 so far (Sarvam: ₹100 free credits, ≈ ₹2 per 1,000 characters ≈ ₹3 per 10-turn call)
+What I did (exact commands, files created, settings changed):
+  Checked sarvam.ai/api-pricing + docs (2 Dec 2026): ₹100 free credits on signup, never expire; at zero → 402 errors, never charged; 150 req/min.
+  src/app/api/tts/route.ts: server calls Sarvam Bulbul v4 Flash (speaker shubh_enhi_ads, overridable by SARVAM_TTS_SPEAKER), returns mp3; key stays server-side; 402/429 → clear messages.
+  src/lib/tts/sarvam.ts: TextToSpeech adapter that plays the mp3 in the page.
+  Chat.tsx: "Voice: Browser (free) / Sarvam (uses credits)" dropdown, Browser by default, locked during a call.
+  Sarvam created and SARVAM_API_KEY added to .env.local + Vercel by Sevin.
+Why:
+  Natural Indian voice for testing; listening stays on Groq (Sevin's call: pay only for the part being evaluated).
+Concept learned:
+  Ports and adapters paying off: a second TTS vendor = one adapter + one server route + one dropdown; the voice loop didn't change.
+  Proxying a paid API through your own server keeps the key secret and lets you cap usage.
+What went wrong and how I fixed it:
+  Nothing yet.
+Decision made and the trade-off:
+  Per-call choice, default free: testers can't drain the ₹100 by accident; Sarvam's first-sound delay is longer (network + synthesis) than the instant browser voice.
+  Sarvam audio is played by the page, so echo cancellation could now make barge-in work on speakers — not changed yet.
+Interview talking point (one sentence):
+  "Swapping in a paid Indian TTS took one adapter and a dropdown because TTS sits behind an interface — and I kept it opt-in so testers can't burn ₹100 of credits by accident."
+---
