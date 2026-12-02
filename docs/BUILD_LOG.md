@@ -267,3 +267,33 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Server-side, a turn is already ~1.3 s (STT 0.3 + LLM 1.0), so the <1 s target needs streaming and overlap, not just faster vendors."
 ---
+
+---
+Step 4: Browser mic + voice-activity detection (Silero) + Hindi transcripts
+Phase: 2
+Time taken: ~2 h (incl. 4 rounds of live-test fixes)
+Cost: ₹0 (~30 Groq + ~15 Gemini free requests)
+What I did (exact commands, files created, settings changed):
+  npm i @ricky0123/vad-web (Silero VAD in the browser; model + WASM from jsdelivr, pinned versions).
+  src/lib/voice/listen.ts (one turn = speech until 0.8 s of no voice; blips < 0.3 s ignored; WAV 16 kHz upload),
+  src/app/Chat.tsx (🎤 Talk loop: listen → /api/turn → show transcript + reply; timings line; controls locked while talking).
+  src/lib/stt/echo.ts (drop known Whisper inventions: hint-word echoes, "Thank you.", punctuation-only).
+  src/lib/agent.ts + turn.ts: fixed reply when the newest answer is a wrong number.
+  /api/turn sends language "hi" for Hindi/Hinglish borrowers, "en" for English. GROQ_STT_MODEL=whisper-large-v3 (.env.local + Vercel).
+  Tests: npm test (5 pass) incl. echo filter and wrong-digit flag.
+Why:
+  Talk to the agent instead of typing, without noise turning into fake turns.
+Concept learned:
+  End-of-turn detection; loudness VAD vs neural VAD; Whisper "hallucinates" text on silence; Hindi/Urdu share speech so script must be pinned;
+  code-mixed (Hinglish) speech is hard for single-language STT; never let the LLM decide verification outcomes.
+What went wrong and how I fixed it:
+  1) Silence → "EMI, NACH, EMI…" (Whisper echoed the vocabulary hint) → echo filter, then removed the hint entirely.
+  2) Wrong digits "7733" → LLM said "Thank you for confirming" → fixed code reply for wrong numbers.
+  3) Breath → "Sigh." turn → replaced loudness VAD with Silero.
+  4) Hindi came out in Urdu script; "नहीं, मैं उनकी husband हूँ" became an invented English sentence → pin language "hi", drop hint.
+Decision made and the trade-off:
+  Silero in-browser VAD (₹0, filters non-speech before it costs an STT call; ~2 MB download, CDN dependency).
+  whisper-large-v3 over turbo (better Hindi, ~+100 ms). Language pinned per borrower: Hinglish comes out all in Devanagari and mid-call language switches suffer; Sarvam is the planned comparison.
+Interview talking point (one sentence):
+  "Live testing caught a compliance bug: STT turned 'I'm her husband' into an unrelated English sentence, so the agent never learned it was talking to the wrong person — STT accuracy on Hinglish is a compliance metric, not just a quality one."
+---

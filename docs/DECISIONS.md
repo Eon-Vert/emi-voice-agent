@@ -18,6 +18,9 @@
 | 12 | Stateless chat API: browser sends full history each turn | Server-side sessions / DB | No database yet; history is client-controlled and capped at 40 messages |
 | 13 | STT behind a SpeechToText interface, vendor by STT_PROVIDER; Groq file-upload Whisper | Streaming STT (Deepgram/Sarvam WebSocket) | Works on serverless, ~0.3 s for a short clip; no partial transcripts while speaking |
 | 14 | One /api/turn route runs STT then the shared agent turn; Whisper gets a domain vocabulary prompt | Separate STT and chat calls from the browser | One round trip; text and voice share one identity guardrail |
+| 15 | Silero VAD in the browser (@ricky0123/vad-web), 0.8 s end-of-turn | Loudness threshold; push-to-talk; vendor endpointing (needs streaming) | Breaths/sighs no longer become turns; ~2 MB model from CDN |
+| 16 | STT model whisper-large-v3, language pinned per borrower (hi/en), no vocabulary prompt | turbo; auto-detect; prompt hint | Better Hindi for ~+100 ms; auto-detect gave Urdu script / invented English; prompt leaked into silence. Hinglish shows in Devanagari; try Sarvam next |
+| 17 | Wrong-digit answers get a fixed code reply | Trust the prompt instruction | LLM said "thank you for confirming" to wrong digits |
 
 ## Mistakes and gotchas
 
@@ -30,3 +33,4 @@
 - `mv`/`cp` silently overwrite an existing file (lost .env.local this way). Use `mv -i` to be asked first.
 - Gemini free tier (checked 2 Dec 2026): 3.5 Flash Lite 15 RPM / 250K TPM / 500 RPD; 3.6 Flash 5 / 250K / 20; Flash TTS models 3 / 10K / 10. Budget ≈ 45 ten-turn conversations/day; RPD resets midnight Pacific (1:30 pm IST).
 - Groq free tier (checked 2 Dec 2026): whisper-large-v3-turbo 20 RPM / 2,000 RPD / 7,200 audio-s per hour / 28,800 audio-s per day; 429 at limit, no charge.
+- Whisper invents text on silence/noise ("Thank you.", echoes of the prompt). Filter non-speech before STT; never send it a vocabulary prompt you would mind seeing in a transcript.

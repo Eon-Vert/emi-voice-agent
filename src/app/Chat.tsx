@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createListener } from "@/lib/voice/listen";
 
 type Msg = { role: "user" | "assistant"; text: string };
 type BorrowerOption = { id: string; name: string; scenario: string; phoneLast4: string; language: string };
@@ -12,7 +13,60 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
   const [status, setStatus] = useState({ verified: false, locked: false });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [voice, setVoice] = useState<"off" | "listening" | "thinking">("off");
+  const [lastTimings, setLastTimings] = useState("");
+  const stopRef = useRef<AbortController | null>(null);
+  const historyRef = useRef<Msg[]>([]);
+  useEffect(() => { historyRef.current = history; }, [history]); // the voice loop reads the latest history
   const b = borrowers.find((x) => x.id === borrowerId)!;
+
+  // Voice loop: listen → /api/turn → show transcript + reply → listen again, until stopped.
+  async function startVoice() {
+    setError("");
+    let listener: Awaited<ReturnType<typeof createListener>>;
+    try {
+      listener = await createListener(); // asks for the mic and loads the ~2 MB speech model
+    } catch (e) {
+      console.error(e);
+      setError("Couldn't start the microphone. Allow mic access in the address bar and try again.");
+      return;
+    }
+    const stop = new AbortController();
+    stopRef.current = stop;
+    try {
+      while (!stop.signal.aborted) {
+        setVoice("listening");
+        const heard = await listener.nextTurn(stop.signal);
+        if (!heard) continue; // nobody spoke, or stopped
+        setVoice("thinking");
+        const form = new FormData();
+        form.append("audio", heard.audio, "turn.wav");
+        form.append("borrowerId", borrowerId);
+        form.append("history", JSON.stringify(historyRef.current));
+        const t0 = performance.now();
+        const res = await fetch("/api/turn", { method: "POST", body: form });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error ?? "Request failed");
+        if (!data.transcript) continue; // silence/noise: listen again
+        const total = Math.round(performance.now() - t0);
+        const net = total - data.timings.sttMs - data.timings.llmMs;
+        setLastTimings(`silence wait ${heard.vadWaitMs} ms · network ${net} ms · STT ${data.timings.sttMs} ms · LLM ${data.timings.llmMs} ms`);
+        setHistory([...historyRef.current, { role: "user", text: data.transcript }, { role: "assistant", text: data.reply }]);
+        setStatus({ verified: data.verified, locked: data.locked });
+        if (data.locked) break;
+      }
+    } catch (e) {
+      setError(String((e as Error).message));
+    } finally {
+      listener.close(); // releases the mic
+      stopRef.current = null;
+      setVoice("off");
+    }
+  }
+
+  function stopVoice() {
+    stopRef.current?.abort();
+  }
 
   async function send(next: Msg[]) {
     setBusy(true);
@@ -58,6 +112,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
         <select
           id="borrower"
           value={borrowerId}
+          disabled={voice !== "off"}
           onChange={(e) => { setBorrowerId(e.target.value); setHistory([]); setError(""); }}
           className="rounded border px-2 py-1"
         >
@@ -69,9 +124,22 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
           <span className="font-medium">Identity:</span>{" "}
           {status.locked ? "🔒 locked (3 wrong tries)" : status.verified ? "✅ verified — agent now sees loan details" : "⏳ not verified — agent knows only the name"}
         </p>
-        <button onClick={startCall} disabled={busy} className="self-start rounded bg-black px-3 py-1.5 text-white disabled:opacity-50">
+        <button onClick={startCall} disabled={busy || voice !== "off"} className="self-start rounded bg-black px-3 py-1.5 text-white disabled:opacity-50">
           {history.length ? "Restart call" : "Start call"}
         </button>
+        <div className="flex items-center gap-3">
+          <button
+            onClick={voice === "off" ? startVoice : stopVoice}
+            disabled={!history.length || busy || status.locked}
+            className="rounded bg-blue-600 px-3 py-1.5 text-white disabled:opacity-50"
+          >
+            {voice === "off" ? "🎤 Talk" : "⏹ Stop talking"}
+          </button>
+          <span aria-live="polite">
+            {voice === "listening" ? "Listening… pause to finish your turn" : voice === "thinking" ? "Thinking…" : ""}
+          </span>
+        </div>
+        {lastTimings && <p className="text-xs text-zinc-500">Last turn: {lastTimings}</p>}
       </section>
 
       <ol className="flex flex-1 flex-col gap-2" aria-live="polite">
@@ -91,7 +159,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
           id="msg"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          disabled={!history.length || busy}
+          disabled={!history.length || busy || voice !== "off"}
           placeholder={history.length ? "Type your reply…" : "Press Start call first"}
           maxLength={1000}
           className="flex-1 rounded border px-3 py-2"

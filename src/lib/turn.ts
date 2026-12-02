@@ -1,4 +1,4 @@
-import { buildSystemPrompt, LOCKED_REPLY, verificationState } from "@/lib/agent";
+import { buildSystemPrompt, LOCKED_REPLY, verificationState, WRONG_DIGITS_REPLY } from "@/lib/agent";
 import type { Borrower } from "@/lib/borrowers";
 import { getLLM, type ChatMessage } from "@/lib/llm";
 
@@ -20,6 +20,7 @@ export function isValidHistory(history: unknown): history is ChatMessage[] {
 export async function agentReply(borrower: Borrower, messages: ChatMessage[]) {
   const state = verificationState(messages, borrower.phoneLast4);
   if (state.locked) return { reply: LOCKED_REPLY, ...state };
+  if (state.lastFailed) return { reply: WRONG_DIGITS_REPLY, ...state };
   // Gemini needs a user turn first; this fake one makes the agent open the call.
   const withOpening: ChatMessage[] = [{ role: "user", text: "[Call connected. Greet the customer.]" }, ...messages];
   const reply = await getLLM().reply(buildSystemPrompt(borrower, state), withOpening);

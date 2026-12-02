@@ -13,8 +13,15 @@ test("messageVerifies", () => {
 
 test("verificationState locks after 3 wrong numbers", () => {
   const u = (text) => ({ role: "user", text });
-  assert.deepEqual(verificationState([u("yes"), u("4521")], "4521"), { verified: true, locked: false });
-  assert.deepEqual(verificationState([u("yes it's me"), u("1111")], "4521"), { verified: false, locked: false });
-  assert.deepEqual(verificationState([u("1111"), u("2222"), u("3333")], "4521"), { verified: false, locked: true });
-  assert.deepEqual(verificationState([u("1111"), u("2222"), u("3333"), u("4521")], "4521"), { verified: false, locked: true });
+  assert.deepEqual(verificationState([u("yes"), u("4521")], "4521"), { verified: true, locked: false, lastFailed: false });
+  assert.deepEqual(verificationState([u("yes it's me"), u("1111")], "4521"), { verified: false, locked: false, lastFailed: true });
+  assert.deepEqual(verificationState([u("1111"), u("2222"), u("3333")], "4521"), { verified: false, locked: true, lastFailed: true });
+  assert.deepEqual(verificationState([u("1111"), u("2222"), u("3333"), u("4521")], "4521"), { verified: false, locked: true, lastFailed: true });
+});
+
+test("verificationState flags a wrong number as the newest answer", () => {
+  const u = (text) => ({ role: "user", text });
+  assert.equal(verificationState([u("Hi, I'm Priya"), u("7733")], "7788").lastFailed, true);
+  assert.equal(verificationState([u("7733"), u("sorry, what?")], "7788").lastFailed, false);
+  assert.equal(verificationState([u("7733"), u("7788")], "7788").verified, true);
 });

@@ -15,13 +15,15 @@ export function messageVerifies(text: string, phoneLast4: string): boolean {
 
 export function verificationState(history: ChatMessage[], phoneLast4: string) {
   let failed = 0;
+  let lastFailed = false; // was the newest user message a wrong number?
   for (const m of history) {
     if (m.role !== "user") continue;
     if (failed >= MAX_VERIFY_ATTEMPTS) break; // locked: later answers don't count
-    if (messageVerifies(m.text, phoneLast4)) return { verified: true, locked: false };
-    if (/\d{4,}/.test(m.text.replace(/[\s-]/g, ""))) failed++; // only number attempts count as failures
+    if (messageVerifies(m.text, phoneLast4)) return { verified: true, locked: false, lastFailed: false };
+    lastFailed = /\d{4,}/.test(m.text.replace(/[\s-]/g, "")); // only number attempts count as failures
+    if (lastFailed) failed++;
   }
-  return { verified: false, locked: failed >= MAX_VERIFY_ATTEMPTS };
+  return { verified: false, locked: failed >= MAX_VERIFY_ATTEMPTS, lastFailed };
 }
 
 const RULES = `
@@ -31,6 +33,10 @@ Reply in plain text only (no markdown, no lists). Never invent facts, amounts or
 
 // Fixed text, no AI call: after too many wrong answers nothing should be left to the model's judgement.
 export const LOCKED_REPLY = `Sorry, I can't verify your identity, so I can't continue this call. Please contact ${LENDER} customer care. Thank you, goodbye.`;
+
+// Fixed text, no AI call: the model once answered a wrong number with "Thank you for confirming".
+export const WRONG_DIGITS_REPLY =
+  "Sorry, those digits don't match our records. Could you please say the last 4 digits of your registered mobile number again, one digit at a time?";
 
 export function buildSystemPrompt(b: Borrower, state: { verified: boolean }): string {
   const intro = `You are Emi, a polite customer-care calling agent for ${LENDER}. You are calling ${b.name}.
