@@ -34,3 +34,14 @@ No manual setup: everything is code in git (password gate, LLM adapter, mock bor
 6. Expect: greeting spoken, your words transcribed (Hindi script for Hindi/Hinglish borrowers), reply spoken, timings line ending "you waited ≈ X ms".
 7. Interrupting: tick "Allow interrupting" only with headphones (on speakers the agent hears itself).
 8. Free limits: Groq whisper 20/min, 2,000/day; Gemini 15/min, 500/day. One spoken turn = 1 of each.
+
+## Phase 3: Database, outcomes, limits, testers
+
+1. neon.com → sign up (no card) → project `emi-voice-agent`, AWS Singapore → Connect → copy the connection string.
+2. Add `DATABASE_URL=<string>` to `.env.local` and Vercel env vars.
+3. `npm install` (adds `@neondatabase/serverless`, `zod`) → `npm run db:setup` → expect `tables: borrowers, callback_tasks, conversations, feedback, outcomes, turns, usage | borrowers: 5`. Re-run after any change to `db/schema.sql` or `src/lib/borrowers.ts`.
+4. Optional paid voice: dashboard.sarvam.ai → sign up (₹100 free credits) → API key → `SARVAM_API_KEY=<key>` in `.env.local` and Vercel.
+5. Redeploy on Vercel after adding env vars (new vars only reach new deployments).
+6. `npm test` → all pass. Live: Start call → turns → End call & get outcome → outcome card → feedback form. Check rows in Neon (turns, outcomes, feedback, usage).
+7. Caps (optional env vars, defaults): DAILY_CAP_CONVERSATION 40, DAILY_CAP_LLM 400, DAILY_CAP_STT 1500, DAILY_CAP_SARVAM_CHARS 5000; per call 20 turns. Test locally with `DAILY_CAP_CONVERSATION=0` → friendly limit message.
+8. Testers: follow docs/TESTER_GUIDE.md.

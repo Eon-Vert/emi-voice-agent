@@ -606,3 +606,24 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Every rating is stored against its transcript and extracted outcome, so a 2-star call becomes a debuggable test case instead of an anonymous complaint."
 ---
+
+---
+Step 7: Live check, tester guide, RUNBOOK — Phase 3 complete
+Phase: 3
+Time taken: ~20 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  Live: Vercel deploy of main = success; /api/chat, turn, end, tts, feedback without login → 401; / → /login. Sevin added SARVAM_API_KEY in Vercel + redeployed; Sarvam voice works live.
+  docs/TESTER_GUIDE.md: pre-invite checklist, message for friends, Neon SQL queries for ratings/transcripts/usage/callbacks, what to look for.
+  .env.example: DATABASE_URL, SARVAM_API_KEY + optional caps/voices. RUNBOOK: Phase 3 section. PLAN.md: Phase 3 ✅.
+Why:
+  Testers need clear instructions and Sevin needs a way to read the results without an admin page (Phase 5).
+Concept learned:
+  Vercel env vars only reach deployments made after they're added → always redeploy after adding one.
+What went wrong and how I fixed it:
+  Sarvam missing on the live site: key not in Vercel / no redeploy → added + redeployed.
+Decision made and the trade-off:
+  Results read with SQL in Neon's console instead of an admin page: zero code now, needs a few copy-paste queries.
+Interview talking point (one sentence):
+  "Before inviting testers I capped usage, linked every rating to its transcript and outcome, and wrote the SQL to read results, so the beta produces analysable data instead of anecdotes."
+---
