@@ -204,3 +204,45 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I don't trust the LLM with compliance: the code verifies identity and only then gives the model the loan details, so a wrong person can't talk it into revealing a debt."
 ---
+
+---
+Step 1: Groq account + API key (speech-to-text)
+Phase: 2
+Time taken: ~15 min
+Cost: ₹0 (1 Groq free request)
+What I did (exact commands, files created, settings changed):
+  console.groq.com → API Keys → created "emi-voice-agent"; added GROQ_API_KEY to .env.local and Vercel env vars.
+  Tested: `say -o /tmp/emi-test.wav --data-format=LEI16@16000 "..."` then curl to /openai/v1/audio/transcriptions
+  with model=whisper-large-v3-turbo → correct transcript.
+Why:
+  Voice needs "ears": STT turns the borrower's audio into text the existing agent understands.
+Concept learned:
+  Voice pipeline = STT → LLM → TTS; audio limits are counted in audio-seconds, not just requests; 429 = limit hit, no charge.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Groq Whisper (fast, 2,000 req/day free, file upload) over Deepgram (streaming, weaker Hinglish) and Sarvam (best Hinglish, smaller free tier).
+Interview talking point (one sentence):
+  "I picked STT by testing free volume and latency first, knowing Hinglish accuracy is the real production metric and Sarvam is the swap-in if Whisper struggles."
+---
+
+---
+Step 2: SpeechToText interface + Groq Whisper adapter
+Phase: 2
+Time taken: ~20 min
+Cost: ₹0 (2 Groq free requests)
+What I did (exact commands, files created, settings changed):
+  src/lib/stt/types.ts (STT shape), src/lib/stt/groq.ts (Groq Whisper via fetch + FormData), src/lib/stt/index.ts (getSTT picks vendor from STT_PROVIDER),
+  src/app/api/health/stt/route.ts (POST audio → transcript, max 2 MB). Added GROQ_API_KEY= to .env.example.
+  Tested locally: no login → 401; with login → transcript in 317 ms; no file → 400.
+Why:
+  Same plug-in pattern as the LLM, so Deepgram/Sarvam can replace Groq by env var.
+Concept learned:
+  Multipart form upload (how files travel over HTTP); file-upload STT vs streaming STT; word error on domain terms.
+What went wrong and how I fixed it:
+  Whisper heard "EMI" as "Miami" → fix next step with a vocabulary hint (Whisper's prompt field).
+Decision made and the trade-off:
+  File-upload STT: simple and works on serverless, but it only starts after the user stops talking (no streaming).
+Interview talking point (one sentence):
+  "My first test turned 'EMI' into 'Miami', which is why I'd judge STT vendors on our own Hinglish call recordings, not on benchmark numbers."
+---

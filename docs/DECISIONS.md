@@ -16,6 +16,7 @@
 | 10 | LLM adapter via raw REST fetch; vendor chosen by LLM_PROVIDER | Google @google/genai SDK; Vercel AI SDK | No dependency, readable; hand-written request shape, no built-in retries/streaming |
 | 11 | Identity check in code (phone last 4) gates what the prompt contains; fixed reply when locked | Let the LLM judge identity from its prompt | Leak-proof by design; 4 digits is weak, real lenders add DOB/OTP |
 | 12 | Stateless chat API: browser sends full history each turn | Server-side sessions / DB | No database yet; history is client-controlled and capped at 40 messages |
+| 13 | STT behind a SpeechToText interface, vendor by STT_PROVIDER; Groq file-upload Whisper | Streaming STT (Deepgram/Sarvam WebSocket) | Works on serverless, ~0.3 s for a short clip; no partial transcripts while speaking |
 
 ## Mistakes and gotchas
 
@@ -27,3 +28,4 @@
 - Always `cd` into the project (check with `pwd`) before creating files or running npm; twice now a file landed in the home folder.
 - `mv`/`cp` silently overwrite an existing file (lost .env.local this way). Use `mv -i` to be asked first.
 - Gemini free tier (checked 2 Dec 2026): 3.5 Flash Lite 15 RPM / 250K TPM / 500 RPD; 3.6 Flash 5 / 250K / 20; Flash TTS models 3 / 10K / 10. Budget ≈ 45 ten-turn conversations/day; RPD resets midnight Pacific (1:30 pm IST).
+- Groq free tier (checked 2 Dec 2026): whisper-large-v3-turbo 20 RPM / 2,000 RPD / 7,200 audio-s per hour / 28,800 audio-s per day; 429 at limit, no charge.
