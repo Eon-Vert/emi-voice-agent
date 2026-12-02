@@ -22,3 +22,4 @@
 - Free-tier limits change often (Gemini cut its free tier in Oct 2026). Re-check official pages before relying on them.
 - Always `cd` into the project (check with `pwd`) before creating files or running npm; twice now a file landed in the home folder.
 - `mv`/`cp` silently overwrite an existing file (lost .env.local this way). Use `mv -i` to be asked first.
+- Gemini free tier (checked 2 Dec 2026): 3.5 Flash Lite 15 RPM / 250K TPM / 500 RPD; 3.6 Flash 5 / 250K / 20; Flash TTS models 3 / 10K / 10. Budget ≈ 45 ten-turn conversations/day; RPD resets midnight Pacific (1:30 pm IST).

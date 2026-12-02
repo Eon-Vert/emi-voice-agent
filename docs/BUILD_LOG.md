@@ -110,3 +110,25 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Every git push auto-deploys to Vercel, and the Vercel app only has access to the one repo it needs."
 ---
+
+---
+Step 6: Gemini API key
+Phase: 0
+Time taken: ~20 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  aistudio.google.com → Get API key → Create API key (new project).
+  Added GEMINI_API_KEY to .env.local and Vercel env vars; added GEMINI_API_KEY= to .env.example.
+  Checked limits at aistudio.google.com/rate-limit: Gemini 3.5 Flash Lite = 15 RPM / 250K TPM / 500 RPD.
+  Tested with curl (key loaded via set -a; source .env.local) → "नमस्ते! (Namaste!)".
+Why:
+  The LLM powers Phase 1; testing the key directly isolates key/quota problems from code problems.
+Concept learned:
+  API keys = billable identity; REST call = URL + headers + JSON body; RPM/TPM/RPD; rate limits are per project.
+What went wrong and how I fixed it:
+  First looked at the TTS rows by mistake (3 RPM / 10 RPD); the text model row is "Gemini 3.5 Flash Lite".
+Decision made and the trade-off:
+  Gemini 3.5 Flash Lite as primary LLM: 500 requests/day ≈ 45 ten-turn conversations/day, no card; free-tier data may be used by Google, so mock data only. Gemini TTS rejected: 10 requests/day.
+Interview talking point (one sentence):
+  "I verify every vendor key with a raw API call before writing code, so failures split cleanly into 'vendor/quota' vs 'my code'."
+---
