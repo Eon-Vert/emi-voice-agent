@@ -41,6 +41,7 @@
 | 35 | Admin: /admin behind SITE_PASSWORD + ADMIN_PASSWORD (8 h cookie, same lockout); borrowers moved to the DB (code list = seed only); Server Action re-checks auth and validates with Zod | Neon console / Retool; admin framework; per-admin accounts | ₹0, no new service; no per-admin identity or edit audit trail; no delete |
 | 36 | Cost measured by a read-only script over real calls (npm run cost) + docs/COST.md; tokens/audio estimated from text | Spreadsheet estimate; log exact usage per turn now | Re-runnable on Phase 6 data; ±estimates until usageMetadata and clip length are logged |
 | 37 | Load test: text-only script against the live site (10 parallel calls × 3 turns + 30 parallel health checks), cleans up after itself | k6 / Artillery; voice load test | No new tool, saves STT quota; doesn't measure STT under load. Result: 30/30 ok, p95 1.9 s, 9/30 on the Groq backup |
+| 38 | Vercel functions in sin1 (Singapore), same region as Neon (vercel.json) | Default iad1 (US East); bom1 (Mumbai, nearer callers) | DB round trip 215 → ~5 ms; AI turn p50 1.67 → 0.81 s; Hobby allows one region only, no failover region |
 
 ## Mistakes and gotchas
 
@@ -57,3 +58,4 @@
 - Browser speechSynthesis is played by the OS, so Chrome echo cancellation can't remove it from the mic: no reliable barge-in without headphones.
 - Measured latency (2 Dec 2026, live, turn-by-turn): ~2.4 s from end of speech to first sound; biggest hops: 0.8 s silence wait, ~1 s LLM.
 - Hindi speakers read phone numbers in pairs ("सतहत्तर अट्ठासी" = 77 88); Whisper garbles these every time (live test, 2 Dec 2026), so voice identity checks fail for them. Known gap, left open to avoid cost; fix = Sarvam Saaras STT + Hindi 11–99 words. Workaround: type the digits.
+- Vercel runs functions in iad1 (Washington DC) unless vercel.json sets `regions`. Check the x-vercel-id header (entry::function region) before assuming where code runs.

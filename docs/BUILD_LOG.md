@@ -949,3 +949,27 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I load-tested 10 simultaneous calls on free tiers: every turn succeeded at a 1.9 s p95 because the primary LLM's rate limit spilled 30% of turns onto the backup automatically, and the test exposed a US-to-Singapore database hop as the next latency fix."
 ---
+
+---
+Step 7b: Move the server next to the database (Vercel region iad1 → sin1)
+Phase: 5
+Time taken: ~15 min
+Cost: ₹0 (12 AI requests and 4 calls for the before/after test, approved with step 7)
+What I did (exact commands, files created, settings changed):
+  Confirmed the region from the x-vercel-id header: bom1::iad1 = request enters Vercel in Mumbai, our code ran in Washington DC; Neon is in Singapore. Each DB round trip ≈ 215 ms.
+  Vercel docs (3 Dec 2026): Hobby can pick any single region. Added vercel.json `"regions": ["sin1"]`. Pushed; header now bom1::sin1.
+  Same small test before/after (`npm run load -- <url> 2 3 5`):
+    DB check (2 queries): 431 ms → 11 ms
+    AI turn p50: 1,665 ms → 812 ms (−51%); p95 1,955 → 834 ms
+    Opening (no AI) p50: 1,496 → 940 ms; health p50 1,944 → 749 ms; 2 calls wall 6.6 s → 3.4 s
+Why:
+  The load test showed 1.5 s for an opening that calls no AI. The cause was distance: ~4 sequential DB round trips across the Pacific per turn.
+Concept learned:
+  Co-locate compute with its database: latency = round trips × distance. One chatty request across an ocean costs more than the LLM. Check where each hop actually runs (response headers) instead of assuming.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  sin1 (Singapore, with the DB) instead of bom1 (Mumbai, nearer callers): the DB trips happen several times per turn, the caller trip once. Gemini/Groq calls now go from Singapore; AI turns still got faster overall.
+Interview talking point (one sentence):
+  "A load test showed an AI-free turn taking 1.5 s; the response header revealed the server was in Virginia and the database in Singapore, and a one-line region change halved AI-turn latency to 0.8 s."
+---
