@@ -67,3 +67,9 @@ CREATE TABLE IF NOT EXISTS usage (
   count integer NOT NULL DEFAULT 0,
   PRIMARY KEY (day, kind)
 );
+
+-- Phase 5 step 1: observability on assistant turns (which rule decided the reply, which model, how long each hop took).
+ALTER TABLE turns ADD COLUMN IF NOT EXISTS decision text;
+ALTER TABLE turns ADD COLUMN IF NOT EXISTS model text;
+ALTER TABLE turns ADD COLUMN IF NOT EXISTS stt_ms int;
+ALTER TABLE turns ADD COLUMN IF NOT EXISTS llm_ms int;

@@ -780,3 +780,27 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Phase 4 ended with a map from every RBI, TRAI and DPDP rule to the file and test that enforce it, so a reviewer can verify compliance in minutes."
 ---
+
+---
+Step 1: Per-turn observability — decision, model and latency per hop saved and logged
+Phase: 5
+Time taken: ~20 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  src/lib/turn.ts: agentReply now returns `decision` (which rule produced the reply: opening, locked, wrong_digits, abuse_warning, abuse_end, manipulation, ai, leak_blocked, conduct_blocked), `model` and `llmMs` (model call alone) when the LLM ran; logTurn() prints one JSON line per turn.
+  db/schema.sql: turns gets decision, model, stt_ms, llm_ms (ALTER … ADD COLUMN IF NOT EXISTS). `npm run db:setup` ✓ (columns added on Neon).
+  src/lib/db.ts: saveTurn stores those on the assistant row. /api/chat and /api/turn pass them and call logTurn.
+  Saving moved off the critical path: the conversation id is now made in code (crypto.randomUUID; new call → new id), and the DB save runs in Next.js after(), once the reply is sent. saveTurn only writes to an open conversation of the same borrower (id comes from the browser).
+  tsc ✓, lint ✓, tests 18/18 ✓, next build ✓. Local live check blocked: Node on the Mac couldn't resolve Neon's hostname (DNS), so verify on Vercel after push.
+Why:
+  To debug a bad call or prove a latency number we need, per turn, what was decided and how long each hop took, stored next to the transcript. It is also the baseline for later steps (fallbacks, load test, cost).
+Concept learned:
+  Observability = logs (events), metrics (numbers like latency) and traces (one request's path through hops). Structured JSON logs can be searched and counted; plain text can't.
+What went wrong and how I fixed it:
+  TypeScript couldn't see `model` on replies that skip the LLM; added an explicit AgentResult type.
+  Sevin asked whether logging slows calls: the old code waited 2–4 Neon round trips (~50–200 ms) before every reply. Fixed with after(), not by changing the logging tool.
+Decision made and the trade-off:
+  Columns on the existing turns table + JSON lines in Vercel logs instead of a tracing tool (Langfuse, Sentry, OpenTelemetry): no new service, ₹0; Vercel Hobby keeps logs only ~1 hour, so the DB is the durable record. Logs carry no transcript text (kept out of places the retention script can't delete).
+Interview talking point (one sentence):
+  "Logging runs after the reply is sent, so the caller never waits on the database; every agent turn records which rule decided the reply — the LLM or a compliance guard — plus STT and LLM latency, so I can answer 'why did it say that and how slow was it' for any call."
+---

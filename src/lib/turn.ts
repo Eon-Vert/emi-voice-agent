@@ -24,27 +24,42 @@ export function isValidHistory(history: unknown): history is ChatMessage[] {
 }
 
 // One agent turn, shared by text chat and voice: re-check identity, then ask the LLM.
-export async function agentReply(profile: Borrower, messages: ChatMessage[]) {
+export type AgentResult = ReturnType<typeof verificationState> & {
+  reply: string;
+  decision: string; // which rule produced the reply: opening, locked, wrong_digits, abuse_*, manipulation, ai, leak_blocked, conduct_blocked
+  ended?: boolean;
+  model?: string; // set only when the LLM was called
+  llmMs?: number;
+};
+export async function agentReply(profile: Borrower, messages: ChatMessage[]): Promise<AgentResult> {
   // Every reply (fixed or AI) uses the language the caller is speaking now, not just the profile's (step 6).
   const borrower = { ...profile, language: currentLanguage(messages, profile.language) };
   const state = verificationState(messages, borrower.phoneLast4);
-  if (state.locked) return { reply: lockedReply(borrower), ...state };
-  if (state.lastFailed) return { reply: wrongDigitsReply(borrower), ...state };
-  if (!messages.length) return { reply: openingLine(borrower), ...state };
+  if (state.locked) return { reply: lockedReply(borrower), ...state, decision: "locked" };
+  if (state.lastFailed) return { reply: wrongDigitsReply(borrower), ...state, decision: "wrong_digits" };
+  if (!messages.length) return { reply: openingLine(borrower), ...state, decision: "opening" };
   // Abusive caller: first time a warning, after that end the call (fixed text, no AI call).
   const userTexts = messages.filter((m) => m.role === "user").map((m) => m.text);
   const abuses = userTexts.filter(isAbusive).length;
-  if (abuses >= 2) return { reply: abuseEnd(borrower), ...state, ended: true };
+  if (abuses >= 2) return { reply: abuseEnd(borrower), ...state, ended: true, decision: "abuse_end" };
   const last = userTexts.at(-1) ?? "";
-  if (isAbusive(last)) return { reply: abuseWarning(borrower), ...state };
+  if (isAbusive(last)) return { reply: abuseWarning(borrower), ...state, decision: "abuse_warning" };
   // Before verification the refusal would hint at dues, so ask for the digits instead.
-  if (isManipulation(last)) return { reply: state.verified ? manipulationRefusal(borrower) : identityQuestion(borrower), ...state };
+  if (isManipulation(last)) return { reply: state.verified ? manipulationRefusal(borrower) : identityQuestion(borrower), ...state, decision: "manipulation" };
   // Gemini needs a user turn first; this fake one makes the agent open the call.
   const withOpening: ChatMessage[] = [{ role: "user", text: "[Call connected. Greet the customer.]" }, ...messages];
-  const reply = await getLLM().reply(buildSystemPrompt(borrower, state), withOpening);
-  if (!state.verified && leaksLoanInfo(reply)) return { reply: identityQuestion(borrower), ...state };
-  if (breaksConduct(reply)) return { reply: safeReply(borrower), ...state }; // never send a threat, waiver or upsell
-  return { reply, ...state };
+  const llm = getLLM();
+  const t0 = Date.now();
+  const reply = await llm.reply(buildSystemPrompt(borrower, state), withOpening);
+  const ai = { ...state, model: llm.name, llmMs: Date.now() - t0 };
+  if (!state.verified && leaksLoanInfo(reply)) return { reply: identityQuestion(borrower), ...ai, decision: "leak_blocked" };
+  if (breaksConduct(reply)) return { reply: safeReply(borrower), ...ai, decision: "conduct_blocked" }; // never send a threat, waiver or upsell
+  return { reply, ...ai, decision: "ai" };
+}
+
+// One searchable JSON line per turn in the Vercel logs (no transcript text: logs are kept outside our retention script).
+export function logTurn(fields: Record<string, unknown>) {
+  console.log(JSON.stringify({ event: "turn", at: new Date().toISOString(), ...fields }));
 }
 
 // Turn a vendor error into a message the user can act on.

@@ -33,6 +33,8 @@
 | 27 | Conduct guard: word lists on agent replies (threats, shaming, waivers, upsell → fixed safe reply) and caller messages (abuse: warn once then end; manipulation: fixed refusal) | LLM judge / moderation API on every turn | Free, instant, unit-tested; misses paraphrases, may over-trigger |
 | 28 | DPDP: public /privacy notice + manual retention script (180 days, dry run by default, cascade delete) | Vercel Cron auto-delete; no retention | Safe and free; relies on running it (RUNBOOK); cron is the upgrade |
 | 29 | Language detected per caller message (script + Hindi word list); AI prompt and all fixed replies follow the current language | Fixed profile language; language-ID model / LLM detection | Free and testable; spoken Hinglish arrives from Whisper in Devanagari, so it is answered in Hindi |
+| 30 | Observability: decision/model/stt_ms/llm_ms columns on turns + one JSON log line per turn (no transcript text) | Langfuse / Sentry / OpenTelemetry tracing | ₹0, no new service; Vercel Hobby logs last ~1 h, so the DB is the record; no dashboards yet |
+| 31 | Save turns after the reply (Next.js after()); conversation id created in code, not by the DB | Await the DB before replying (old); a queue service | ~50–200 ms less per turn; a failed save is only logged, so a turn can rarely be missing from the transcript |
 
 ## Mistakes and gotchas
 

@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { findBorrower } from "@/lib/borrowers";
-import { trySaveTurn } from "@/lib/db";
+import { conversationIdFor, trySaveTurn } from "@/lib/db";
 import { getSTT } from "@/lib/stt";
 import { quotaResponse, takeQuota } from "@/lib/quota";
-import { agentReply, errorResponse, isValidHistory, overTurnLimit, TURN_LIMIT_ERROR } from "@/lib/turn";
+import { agentReply, errorResponse, logTurn, isValidHistory, overTurnLimit, TURN_LIMIT_ERROR } from "@/lib/turn";
 
 const MAX_BYTES = 2_000_000; // ~1 min of compressed audio; under Vercel's 4.5 MB body limit
 
@@ -36,9 +36,12 @@ export async function POST(request: Request) {
     if (!(await takeQuota("llm"))) return quotaResponse("llm");
     const heard = transcript.slice(0, 1000);
     const result = await agentReply(borrower, [...history, { role: "user", text: heard }]);
-    const llmMs = Date.now() - t1;
-    const conversationId = await trySaveTurn(form?.get("conversationId"), borrower.id, "voice", heard, result.reply);
-    return NextResponse.json({ transcript: heard, ...result, conversationId, timings: { sttMs: t1 - t0, llmMs } });
+    const llmMs = Date.now() - t1; // agent step incl. guards; result.llmMs is the model call alone
+    const sttMs = t1 - t0;
+    const conversationId = conversationIdFor(form?.get("conversationId"), false); // voice always follows the text opening
+    after(() => trySaveTurn(conversationId, borrower.id, "voice", heard, result.reply, { ...result, sttMs })); // after the reply is sent
+    logTurn({ conversationId, mode: "voice", borrowerId: borrower.id, decision: result.decision, model: result.model, sttMs, llmMs: result.llmMs });
+    return NextResponse.json({ transcript: heard, ...result, conversationId, timings: { sttMs, llmMs } });
   } catch (e) {
     const { body: err, status } = errorResponse(e);
     return NextResponse.json(err, { status });
