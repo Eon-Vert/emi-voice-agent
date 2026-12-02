@@ -37,3 +37,4 @@
 - Groq free tier (checked 2 Dec 2026): whisper-large-v3-turbo 20 RPM / 2,000 RPD / 7,200 audio-s per hour / 28,800 audio-s per day; 429 at limit, no charge.
 - Whisper invents text on silence/noise ("Thank you.", echoes of the prompt). Filter non-speech before STT; never send it a vocabulary prompt you would mind seeing in a transcript.
 - Browser speechSynthesis is played by the OS, so Chrome echo cancellation can't remove it from the mic: no reliable barge-in without headphones.
+- Measured latency (2 Dec 2026, live, turn-by-turn): ~2.4 s from end of speech to first sound; biggest hops: 0.8 s silence wait, ~1 s LLM.

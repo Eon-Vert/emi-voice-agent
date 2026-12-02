@@ -2,7 +2,7 @@
 
 Exact steps only. Updated at the end of each phase.
 
-## Phase 0: Setup (in progress)
+## Phase 0: Setup
 
 1. Check tools: `node -v`, `npm -v`, `git --version`, `gh auth status` (active account = the one that should own the repo; switch with `gh auth switch`).
 2. `cd ~`
@@ -18,3 +18,19 @@ Exact steps only. Updated at the end of each phase.
 12. Browser GitHub login = Eon-Vert → vercel.com/signup (Hobby, Continue with GitHub) → GitHub app on "Only select repositories: emi-voice-agent" → Import → add env var SITE_PASSWORD → Deploy.
 13. aistudio.google.com → Get API key → add `GEMINI_API_KEY=` to `.env.local`, Vercel env vars, and (empty) to `.env.example`. Model: `gemini-3.5-flash-lite`.
 14. Test: `set -a; source .env.local; set +a; curl -s "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent" -H "x-goog-api-key: $GEMINI_API_KEY" -H "Content-Type: application/json" -d '{"contents":[{"parts":[{"text":"Say hello"}]}]}'`
+
+## Phase 1: Text agent
+
+No manual setup: everything is code in git (password gate, LLM adapter, mock borrowers, chat). Check with `npm test` and by logging in on the live site.
+
+## Phase 2: Voice, turn by turn
+
+1. console.groq.com → sign up (no card) → API Keys → Create API Key `emi-voice-agent`.
+2. Add to `.env.local` and Vercel → Settings → Environment Variables: `GROQ_API_KEY=<key>`, `GROQ_STT_MODEL=whisper-large-v3`. Redeploy after adding Vercel vars.
+3. Test the key: `say -o /tmp/emi-test.wav --data-format=LEI16@16000 "Hello, my EMI is due on the fifth"` then
+   `set -a; source .env.local; set +a; curl -s https://api.groq.com/openai/v1/audio/transcriptions -H "Authorization: Bearer $GROQ_API_KEY" -F model=whisper-large-v3 -F file=@/tmp/emi-test.wav`
+4. `npm install` (includes `@ricky0123/vad-web`; Silero model + WASM load from jsdelivr at runtime, versions pinned in `src/lib/voice/listen.ts` — update them if you upgrade the package).
+5. `npm test` → all pass. `npm run dev` → log in → pick Priya → Start call → 🎤 Talk → allow mic.
+6. Expect: greeting spoken, your words transcribed (Hindi script for Hindi/Hinglish borrowers), reply spoken, timings line ending "you waited ≈ X ms".
+7. Interrupting: tick "Allow interrupting" only with headphones (on speakers the agent hears itself).
+8. Free limits: Groq whisper 20/min, 2,000/day; Gemini 15/min, 500/day. One spoken turn = 1 of each.

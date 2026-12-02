@@ -361,3 +361,26 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Interruption is a setting because it depends on echo cancellation: it works with headphones, breaks on laptop speakers, and becomes the default once the agent's audio goes through the app."
 ---
+
+---
+Step 7: Deploy check, RUNBOOK, turn-by-turn vs streaming
+Phase: 2
+Time taken: ~20 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  Live check: https://emi-voiceagent.vercel.app → /login; POST /api/turn without login → 401; Vercel deploy of aa11b59 = success.
+  Spoken turn on the live site (headphones): "you waited ≈ 2,400 ms" vs < 1,000 ms target. RUNBOOK: Phase 1 note + Phase 2 steps.
+Why:
+  Close Phase 2 with a measured gap and a rebuildable recipe.
+Concept learned:
+  Where 2.4 s goes: silence wait 800 + network ~200 + STT ~400 + LLM ~1,000 + TTS start ~50. Turn-by-turn runs these one after another.
+  Real-time streaming overlaps them: STT transcribes while you talk (≈0 ms after you stop), a smart end-of-turn model waits ~200–300 ms not 800,
+  the LLM streams its first sentence (~300 ms time-to-first-token), TTS starts on that sentence (~100–200 ms). ≈ 0.7–0.9 s total.
+  Turn-by-turn also loses: interruption without echo cancellation, partial transcripts, backchannels ("haan", "hmm"), and early intent detection.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Stay turn-by-turn on serverless for ₹0 and simplicity; streaming needs a long-lived connection (WebSocket/WebRTC server, e.g. LiveKit/Pipecat) Vercel functions can't hold.
+Interview talking point (one sentence):
+  "My turn-by-turn agent measures 2.4 s from end of speech to first sound; the 800 ms silence wait and the 1 s LLM call are the two biggest hops, and streaming fixes both by overlapping STT, LLM and TTS instead of running them in series."
+---
