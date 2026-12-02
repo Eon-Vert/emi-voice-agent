@@ -1,5 +1,6 @@
-import { buildSystemPrompt, identityQuestion, leaksLoanInfo, LOCKED_REPLY, openingLine, verificationState, WRONG_DIGITS_REPLY } from "@/lib/agent";
+import { abuseEnd, abuseWarning, buildSystemPrompt, manipulationRefusal, safeReply, identityQuestion, leaksLoanInfo, LOCKED_REPLY, openingLine, verificationState, WRONG_DIGITS_REPLY } from "@/lib/agent";
 import type { Borrower } from "@/lib/borrowers";
+import { breaksConduct, isAbusive, isManipulation } from "@/lib/conduct";
 import { getLLM, type ChatMessage } from "@/lib/llm";
 
 export const MAX_MESSAGES = 40;
@@ -28,10 +29,19 @@ export async function agentReply(borrower: Borrower, messages: ChatMessage[]) {
   if (state.locked) return { reply: LOCKED_REPLY, ...state };
   if (state.lastFailed) return { reply: WRONG_DIGITS_REPLY, ...state };
   if (!messages.length) return { reply: openingLine(borrower), ...state };
+  // Abusive caller: first time a warning, after that end the call (fixed text, no AI call).
+  const userTexts = messages.filter((m) => m.role === "user").map((m) => m.text);
+  const abuses = userTexts.filter(isAbusive).length;
+  if (abuses >= 2) return { reply: abuseEnd(borrower), ...state, ended: true };
+  const last = userTexts.at(-1) ?? "";
+  if (isAbusive(last)) return { reply: abuseWarning(borrower), ...state };
+  // Before verification the refusal would hint at dues, so ask for the digits instead.
+  if (isManipulation(last)) return { reply: state.verified ? manipulationRefusal(borrower) : identityQuestion(borrower), ...state };
   // Gemini needs a user turn first; this fake one makes the agent open the call.
   const withOpening: ChatMessage[] = [{ role: "user", text: "[Call connected. Greet the customer.]" }, ...messages];
   const reply = await getLLM().reply(buildSystemPrompt(borrower, state), withOpening);
   if (!state.verified && leaksLoanInfo(reply)) return { reply: identityQuestion(borrower), ...state };
+  if (breaksConduct(reply)) return { reply: safeReply(borrower), ...state }; // never send a threat, waiver or upsell
   return { reply, ...state };
 }
 

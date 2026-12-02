@@ -13,7 +13,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
   const [borrowerId, setBorrowerId] = useState(borrowers[0].id);
   const [history, setHistory] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
-  const [status, setStatus] = useState({ verified: false, locked: false });
+  const [status, setStatus] = useState({ verified: false, locked: false, ended: false });
   const [policy, setPolicy] = useState<string[] | null>(null); // call-policy result for this call (demo: shown only)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -83,12 +83,12 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
         const next: Msg[] = [...historyRef.current, { role: "user", text: data.transcript }, { role: "assistant", text: data.reply }];
         historyRef.current = next; // the next turn must see this one even before React re-renders
         setHistory(next);
-        setStatus({ verified: data.verified, locked: data.locked });
+        setStatus({ verified: data.verified, locked: data.locked, ended: !!data.ended });
         if (stop.signal.aborted) break;
         const { startMs } = await speak(data.reply);
         const felt = heard.vadWaitMs + total + startMs; // from when you stopped talking to the first sound
         setLastTimings(`${hops} · TTS start ${startMs} ms → you waited ≈ ${felt} ms (target < 1000)`);
-        if (data.locked) break;
+        if (data.locked || data.ended) break;
       }
     } catch (e) {
       setError(String((e as Error).message));
@@ -116,7 +116,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
       if (!res.ok) throw new Error(data.error ?? "Request failed");
       if (data.conversationId) conversationIdRef.current = data.conversationId;
       setHistory([...next, { role: "assistant", text: data.reply }]);
-      setStatus({ verified: data.verified, locked: data.locked });
+      setStatus({ verified: data.verified, locked: data.locked, ended: !!data.ended });
       if (!next.length) setPolicy(data.policy ?? null);
     } catch (e) {
       setHistory(next);
@@ -163,7 +163,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
     setRating(0);
     setComment("");
     setFeedbackSent(false);
-    setStatus({ verified: false, locked: false });
+    setStatus({ verified: false, locked: false, ended: false });
     send([]);
   }
 
@@ -195,7 +195,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
         <p><span className="font-medium">Phone last 4 (the right answer):</span> {b.phoneLast4} · {b.language}</p>
         <p>
           <span className="font-medium">Identity:</span>{" "}
-          {status.locked ? "🔒 locked (3 wrong tries)" : status.verified ? "✅ verified — agent now sees loan details" : "⏳ not verified — agent knows only the name"}
+          {status.ended ? "📵 call ended by agent (abusive language after a warning)" : status.locked ? "🔒 locked (3 wrong tries)" : status.verified ? "✅ verified — agent now sees loan details" : "⏳ not verified — agent knows only the name"}
         </p>
         {policy && (
           <p role="status">
@@ -212,7 +212,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
         <div className="flex items-center gap-3">
           <button
             onClick={voice === "off" ? startVoice : stopVoice}
-            disabled={!history.length || busy || status.locked || !!outcome}
+            disabled={!history.length || busy || status.locked || status.ended || !!outcome}
             className="rounded bg-blue-600 px-3 py-1.5 text-white disabled:opacity-50"
           >
             {voice === "off" ? "🎤 Talk" : "⏹ Stop talking"}

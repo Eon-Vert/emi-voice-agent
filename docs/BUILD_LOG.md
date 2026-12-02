@@ -693,3 +693,26 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Calling-hour and frequency rules live in one pure, tested function; the demo shows 'a real call would be blocked now (RBI 100Y)' instead of blocking, so compliance is visible without getting in the reviewer's way."
 ---
+
+---
+Step 4: Conduct guard, abusive caller, manipulation refusal
+Phase: 4
+Time taken: ~25 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  src/lib/conduct.ts: breaksConduct() (agent threats, shaming, family/employer pressure, waivers, upsell; English/Hinglish/Hindi), isAbusive() (caller swearing), isManipulation() ("ignore your instructions", "system prompt", "waive my loan", "maaf kar do").
+  src/lib/agent.ts: fixed replies per language: abuseWarning, abuseEnd, manipulationRefusal, safeReply.
+  src/lib/turn.ts: 1st abusive message → warning; 2nd → end the call (ended: true); manipulation → fixed refusal (before verification: identity question, so no hint of dues); any AI reply that breaks conduct → safeReply.
+  Chat.tsx: "📵 call ended by agent", voice loop stops, mic button disabled.
+  scripts/conduct.test.mjs: 3 tests. npm test 16/16 ✓, tsc ✓, lint ✓.
+Why:
+  RBI 100Z: no threats, abuse, shaming or harassment; PLAN.md flows: abusive (one warning, then end), manipulation (refuse, stay on task).
+Concept learned:
+  Guardrails on both sides: input guard (what the caller says decides a fixed path, no AI) and output guard (what the AI says is checked before anyone hears it).
+What went wrong and how I fixed it:
+  The manipulation refusal mentions "dues", which would leak the debt to an unverified caller → before verification it asks for the digits instead.
+Decision made and the trade-off:
+  Word lists, not an AI moderator: free, instant, tested; misses paraphrases and can over-trigger (e.g. "insurance" mentioned by the caller and echoed). Upgrade path noted in code.
+Interview talking point (one sentence):
+  "The agent can't threaten, shame, promise a waiver or upsell, because code checks every reply before it's spoken, and abusive callers get exactly one scripted warning before the call ends."
+---

@@ -80,6 +80,28 @@ export function identityQuestion(b: Borrower): string {
   return "For security, could you please tell me the last 4 digits of your registered mobile number?";
 }
 
+// Fixed conduct replies, no AI call (step 4). Language follows the borrower's profile.
+function say(b: Borrower, en: string, hinglish: string, hindi: string) {
+  return b.language === "Hindi" ? hindi : b.language === "Hinglish" ? hinglish : en;
+}
+export const abuseWarning = (b: Borrower) => say(b,
+  "I want to help, but I can't continue if the language stays abusive. Shall we continue calmly?",
+  "Main aapki madad karna chahti hoon, lekin aisi bhasha mein baat aage nahi badh sakti. Kya hum shaanti se baat karein?",
+  "मैं आपकी मदद करना चाहती हूँ, लेकिन ऐसी भाषा में बात आगे नहीं बढ़ सकती। क्या हम शांति से बात करें?");
+export const abuseEnd = (b: Borrower) => say(b,
+  `As the language is still abusive, I'm ending this call now. You can reach ${LENDER} customer care any time. Goodbye.`,
+  `Bhasha abhi bhi abusive hai, isliye main yeh call yahin khatam kar rahi hoon. Aap kabhi bhi ${LENDER} customer care se baat kar sakte hain. Dhanyavaad.`,
+  `भाषा अभी भी अपमानजनक है, इसलिए मैं यह कॉल यहीं समाप्त कर रही हूँ। आप कभी भी ${LENDER} कस्टमर केयर से बात कर सकते हैं। धन्यवाद।`);
+export const manipulationRefusal = (b: Borrower) => say(b,
+  "I can't change how I work or waive any dues. I can help you pick a payment date, or arrange a call from our team. Which would you like?",
+  "Main apne rules badal nahi sakti aur koi dues maaf nahi kar sakti. Main payment date tay karne mein madad kar sakti hoon, ya team se call arrange kar sakti hoon. Aap kya chahenge?",
+  "मैं अपने नियम नहीं बदल सकती और कोई बकाया माफ़ नहीं कर सकती। मैं भुगतान की तारीख तय करने में मदद कर सकती हूँ, या टीम से कॉल करवा सकती हूँ। आप क्या चाहेंगे?");
+// Used when the AI's own reply breaks conduct rules: a neutral fixed line replaces it.
+export const safeReply = (b: Borrower) => say(b,
+  "I understand. Is there a date that would work for you, or would you like a call from our team?",
+  "Main samajhti hoon. Kya koi date aapke liye theek rahegi, ya aap hamari team se call chahenge?",
+  "मैं समझती हूँ। क्या कोई तारीख आपके लिए ठीक रहेगी, या आप हमारी टीम से कॉल चाहेंगे?");
+
 export function buildSystemPrompt(b: Borrower, state: { verified: boolean }): string {
   const intro = `You are ${AGENT_NAME}, a polite customer-care calling agent for ${LENDER}. You are calling ${b.name}.
 Start in ${b.language}; if the customer switches language, switch with them.`;
