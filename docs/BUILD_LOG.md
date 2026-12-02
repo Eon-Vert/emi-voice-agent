@@ -452,3 +452,26 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I made transcript logging fail-open — if the database is down the call goes on — because losing a log line is cheaper than dropping a borrower mid-call."
 ---
+
+---
+Step 4: End-of-call outcome extraction
+Phase: 3
+Time taken: ~30 min
+Cost: ₹0 (1 Gemini request per ended call)
+What I did (exact commands, files created, settings changed):
+  src/lib/outcome.ts: extraction prompt (today's IST date so "Friday" becomes a date) + strict parser (PLAN.md outcome list, YYYY-MM-DD, amount > 0, sentiment, summary).
+  src/app/api/end/route.ts: reads the transcript from the DB, asks the LLM, saves outcome + ended_at (+ callback task for dispute / hardship_handoff / human_requested) in one transaction. No customer turns → no_response without an LLM call. Ending twice returns the saved outcome.
+  Chat.tsx: "End call & get outcome" button and an outcome card; input locked after the call ends.
+  scripts/outcome.test.mjs: 3 parser tests; npm test 8/8 pass.
+Why:
+  A collections call is only useful to the lender as a structured result it can act on (promise date, amount, follow-up).
+Concept learned:
+  Structured extraction: the LLM fills a fixed form; code validates it and the DB constraint double-checks. Never trust model JSON blindly.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  A separate extraction call at the end instead of tracking the outcome during the call: one extra request, but the agent prompt stays simple and the whole transcript is judged at once.
+  Transcript from the DB, not the browser: the outcome can't be faked by editing the page. Invalid JSON → error, call stays open, user can retry.
+Interview talking point (one sentence):
+  "The agent talks freely, then a second LLM pass turns the transcript into a validated record — outcome enum, ISO date, amount — and anything that needs a human automatically becomes a callback task."
+---

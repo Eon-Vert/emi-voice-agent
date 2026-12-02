@@ -5,6 +5,7 @@ import { createListener, type HeardTurn } from "@/lib/voice/listen";
 import { browserTTS } from "@/lib/tts/browser";
 
 type Msg = { role: "user" | "assistant"; text: string };
+type CallOutcome = { outcome: string; promised_date: string | null; promised_amount: number | null; sentiment: string; summary: string; callback: boolean };
 type BorrowerOption = { id: string; name: string; scenario: string; phoneLast4: string; language: string };
 
 export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
@@ -17,6 +18,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
   const [voice, setVoice] = useState<"off" | "listening" | "thinking" | "speaking">("off");
   const [bargeIn, setBargeIn] = useState(false);
   const [lastTimings, setLastTimings] = useState("");
+  const [outcome, setOutcome] = useState<CallOutcome | null>(null);
   const conversationIdRef = useRef<string | null>(null); // DB id of the current call
   const stopRef = useRef<AbortController | null>(null);
   const historyRef = useRef<Msg[]>([]);
@@ -117,7 +119,28 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
     }
   }
 
+  async function endCall() {
+    if (!conversationIdRef.current) return setError("This call wasn't saved, so there's no outcome to extract.");
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/end", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ conversationId: conversationIdRef.current }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Request failed");
+      setOutcome(data);
+    } catch (e) {
+      setError(String((e as Error).message));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   function startCall() {
+    setOutcome(null);
     setStatus({ verified: false, locked: false });
     send([]);
   }
@@ -141,7 +164,7 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
           id="borrower"
           value={borrowerId}
           disabled={voice !== "off"}
-          onChange={(e) => { setBorrowerId(e.target.value); setHistory([]); conversationIdRef.current = null; setError(""); }}
+          onChange={(e) => { setBorrowerId(e.target.value); setHistory([]); setOutcome(null); conversationIdRef.current = null; setError(""); }}
           className="rounded border px-2 py-1"
         >
           {borrowers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
@@ -155,10 +178,13 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
         <button onClick={startCall} disabled={busy || voice !== "off"} className="self-start rounded bg-black px-3 py-1.5 text-white disabled:opacity-50">
           {history.length ? "Restart call" : "Start call"}
         </button>
+        <button onClick={endCall} disabled={!history.length || busy || voice !== "off" || !!outcome} className="self-start rounded border px-3 py-1.5 disabled:opacity-50">
+          End call &amp; get outcome
+        </button>
         <div className="flex items-center gap-3">
           <button
             onClick={voice === "off" ? startVoice : stopVoice}
-            disabled={!history.length || busy || status.locked}
+            disabled={!history.length || busy || status.locked || !!outcome}
             className="rounded bg-blue-600 px-3 py-1.5 text-white disabled:opacity-50"
           >
             {voice === "off" ? "🎤 Talk" : "⏹ Stop talking"}
@@ -183,6 +209,18 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
         {busy && <li className="self-start text-sm text-zinc-500">Agent is typing…</li>}
       </ol>
 
+      {outcome && (
+        <section aria-live="polite" className="rounded border border-green-600 p-3 text-sm">
+          <h2 className="font-semibold">Call outcome (saved)</h2>
+          <p><span className="font-medium">Outcome:</span> {outcome.outcome}</p>
+          {outcome.promised_date && <p><span className="font-medium">Promised date:</span> {outcome.promised_date}</p>}
+          {outcome.promised_amount && <p><span className="font-medium">Promised amount:</span> ₹{outcome.promised_amount.toLocaleString("en-IN")}</p>}
+          <p><span className="font-medium">Sentiment:</span> {outcome.sentiment}</p>
+          <p><span className="font-medium">Summary:</span> {outcome.summary}</p>
+          {outcome.callback && <p>📞 Callback task created for a human agent.</p>}
+        </section>
+      )}
+
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
 
       <form onSubmit={onSubmit} className="flex gap-2">
@@ -191,12 +229,12 @@ export default function Chat({ borrowers }: { borrowers: BorrowerOption[] }) {
           id="msg"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          disabled={!history.length || busy || voice !== "off"}
+          disabled={!history.length || busy || voice !== "off" || !!outcome}
           placeholder={history.length ? "Type your reply…" : "Press Start call first"}
           maxLength={1000}
           className="flex-1 rounded border px-3 py-2"
         />
-        <button type="submit" disabled={!history.length || busy} className="rounded bg-black px-4 py-2 text-white disabled:opacity-50">Send</button>
+        <button type="submit" disabled={!history.length || busy || !!outcome} className="rounded bg-black px-4 py-2 text-white disabled:opacity-50">Send</button>
       </form>
     </main>
   );
