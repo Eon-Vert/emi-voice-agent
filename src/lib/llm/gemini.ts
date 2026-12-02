@@ -22,6 +22,7 @@ export function geminiLLM(): LLM {
               parts: [{ text: m.text }],
             })),
           }),
+          signal: AbortSignal.timeout(10_000), // a hung request fails over instead of freezing the call
         },
       );
       if (!res.ok) {

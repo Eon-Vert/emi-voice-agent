@@ -804,3 +804,28 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Logging runs after the reply is sent, so the caller never waits on the database; every agent turn records which rule decided the reply — the LLM or a compliance guard — plus STT and LLM latency, so I can answer 'why did it say that and how slow was it' for any call."
 ---
+
+---
+Step 2: Retries and a backup LLM (Gemini → Groq gpt-oss-120b)
+Phase: 5
+Time taken: ~25 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  Checked console.groq.com/docs/rate-limits (3 Dec 2026): no Llama on the list; openai/gpt-oss-120b free = 30 RPM, 1,000 RPD, 8K TPM, 200K TPD, 429 at the limit, no card. Same GROQ_API_KEY as STT: no new account or env var.
+  src/lib/llm/groq.ts: Groq chat adapter (OpenAI-compatible REST, reasoning_effort low, 10 s timeout). gemini.ts: 10 s timeout.
+  src/lib/llm/fallback.ts: withFallback(): a blip (timeout, network, 5xx) gets one retry after 300 ms on the same vendor; a 429 or bad key goes straight to the backup; every failure is logged as a JSON "llm_error" line; `name` = the vendor that answered, so turns.model shows when the backup replied.
+  src/lib/llm/index.ts: getLLM() = LLM_PROVIDER (gemini) with LLM_FALLBACK (groq; "none" = off). Covers agent turns, outcome extraction and the health check.
+  api/health/llm: await connection(), so `next build` no longer calls the AI while prerendering (found because the new error log printed during the build).
+  scripts/llm.test.mjs: 4 tests with fake vendors. npm test 22/22 ✓, tsc ✓, lint ✓, build ✓.
+  Live: local server with a deliberately wrong Gemini key → /api/health/llm answered via groq:openai/gpt-oss-120b in 847 ms ("Hello EMI customer, kaise ho?").
+Why:
+  Free tiers hit 429 mid-call (Gemini 15 RPM / 500 RPD). Before this, the caller heard "AI is busy"; now another vendor answers within a second.
+Concept learned:
+  Retry only what can recover in milliseconds (blips); fail over on what can't (rate limits, auth). Timeouts turn a hang into a fast failure you can route around. The swappable LLM interface made the backup one new file.
+What went wrong and how I fixed it:
+  Node's test runner can't follow extension-less imports, so the fallback logic lives in its own file with type-only imports.
+Decision made and the trade-off:
+  gpt-oss-120b on Groq as backup (free, ~0.8 s, decent Hinglish) instead of a second Gemini model (shares Google's outage and quota) or paid OpenAI. The guards (identity, leak, conduct) run on any vendor's reply, so compliance doesn't depend on which model answered. Worst case latency: 10 s timeout + retry + backup ≈ 21 s; acceptable as a rare path.
+Interview talking point (one sentence):
+  "When Gemini's free tier rate-limits mid-call, the same turn is answered by Groq in under a second, and the turn log shows which model replied, because every vendor sits behind one interface and the compliance guards run on every reply."
+---

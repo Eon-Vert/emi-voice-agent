@@ -35,6 +35,7 @@
 | 29 | Language detected per caller message (script + Hindi word list); AI prompt and all fixed replies follow the current language | Fixed profile language; language-ID model / LLM detection | Free and testable; spoken Hinglish arrives from Whisper in Devanagari, so it is answered in Hindi |
 | 30 | Observability: decision/model/stt_ms/llm_ms columns on turns + one JSON log line per turn (no transcript text) | Langfuse / Sentry / OpenTelemetry tracing | ₹0, no new service; Vercel Hobby logs last ~1 h, so the DB is the record; no dashboards yet |
 | 31 | Save turns after the reply (Next.js after()); conversation id created in code, not by the DB | Await the DB before replying (old); a queue service | ~50–200 ms less per turn; a failed save is only logged, so a turn can rarely be missing from the transcript |
+| 32 | LLM fallback: Gemini primary → Groq openai/gpt-oss-120b; one retry only on blips (timeout/5xx/network), 429/auth fail over at once; 10 s timeout | Retry Gemini with backoff; second Gemini model; paid OpenAI | Free, sub-second backup; different model may phrase things differently (guards still apply); worst case ~21 s |
 
 ## Mistakes and gotchas
 
