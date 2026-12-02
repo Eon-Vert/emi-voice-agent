@@ -177,3 +177,30 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "The app talks to an LLM interface, not to Gemini, so switching vendors is one env var and one adapter file, and the 5 mock borrowers each test one collections scenario: on-time, late, hardship, dispute and wrong person."
 ---
+
+---
+Step 3: Text chat page with identity check
+Phase: 1
+Time taken: ~60 min
+Cost: ₹0 (~10 Gemini free requests)
+What I did (exact commands, files created, settings changed):
+  src/lib/agent.ts (system prompts + code-based identity check), src/app/api/chat/route.ts (validates input, re-checks identity, calls getLLM()),
+  src/app/Chat.tsx (chat UI: pick borrower, Start call, identity status), src/app/page.tsx (home = chat; sends browser only safe fields),
+  scripts/agent.test.mjs + "npm test" (identity-check tests). Removed unused public/next.svg and public/vercel.svg.
+  Tested with curl: wrong person (b5) gets no details; verified b2 gets EMI reminder; b3 hardship → restructuring callback;
+  b4 dispute → ticket, no argument; 3 wrong digits → locked; bad input → 400.
+Why:
+  This is the agent's brain and conversation design, testable by typing before we add voice.
+Concept learned:
+  Guardrails in code, not prompts: loan details are only put into the prompt AFTER code verifies the phone's last 4 digits, so the AI can't leak them.
+  Stateless API (browser sends the whole conversation; server re-checks every turn); validating untrusted input; lockout after 3 tries;
+  deterministic (fixed-text) replies where the model shouldn't improvise.
+What went wrong and how I fixed it:
+  1) First version let a 4th try unlock after lockout → test caught it; lockout now stops counting.
+  2) Locked state still went to the AI, which improvised (asked for date of birth) → now a fixed message, no AI call.
+  3) To the wife (wrong person) the agent said "your husband's account" → prompt now forbids saying why we're calling.
+Decision made and the trade-off:
+  Identity = last 4 phone digits checked by code. Simple and leak-proof, but weak as security (4 digits is guessable; real lenders add DOB/OTP).
+Interview talking point (one sentence):
+  "I don't trust the LLM with compliance: the code verifies identity and only then gives the model the loan details, so a wrong person can't talk it into revealing a debt."
+---

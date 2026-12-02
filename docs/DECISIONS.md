@@ -14,6 +14,8 @@
 | 8 | Private GitHub repo under Eon-Vert | Public repo | Avoid leaked keys; go public after a secrets check |
 | 9 | Shared-password gate: Next.js proxy + httpOnly cookie holding a SHA-256 of SITE_PASSWORD | Clerk / Auth.js user accounts; Vercel Password Protection (paid) | ~60 lines, ₹0, no vendor; no per-user identity, rotating the password logs everyone out |
 | 10 | LLM adapter via raw REST fetch; vendor chosen by LLM_PROVIDER | Google @google/genai SDK; Vercel AI SDK | No dependency, readable; hand-written request shape, no built-in retries/streaming |
+| 11 | Identity check in code (phone last 4) gates what the prompt contains; fixed reply when locked | Let the LLM judge identity from its prompt | Leak-proof by design; 4 digits is weak, real lenders add DOB/OTP |
+| 12 | Stateless chat API: browser sends full history each turn | Server-side sessions / DB | No database yet; history is client-controlled and capped at 40 messages |
 
 ## Mistakes and gotchas
 
