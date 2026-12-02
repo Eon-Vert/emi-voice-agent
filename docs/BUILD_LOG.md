@@ -317,3 +317,26 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I measure latency from the moment the caller stops talking to the first sound they hear, because that's the silence they experience."
 ---
+
+---
+Step 6: Barge-in tried and dropped (mic off while the agent speaks)
+Phase: 2
+Time taken: ~40 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  Tried: mic stays on during the agent's speech, Silero speech-start stops the voice; then a "strict" mode (80% confidence, 0.6 s) while the agent talks.
+  On laptop speakers the mic heard the agent and it cut itself off in both versions → reverted to step 5 behaviour (mic paused while the agent speaks).
+  Removed the unused src/lib/tts/index.ts vendor picker (only one vendor).
+  Latency: kept the per-turn timings line + "you waited ≈ X ms" from step 5 instead of a separate panel.
+Why:
+  An agent that interrupts itself is worse than one you can't interrupt.
+Concept learned:
+  Barge-in needs echo cancellation; Chrome's canceller only subtracts audio the page itself plays, and speechSynthesis is played by the OS, so it can't be cancelled.
+  Half-duplex (one side talks at a time) vs full-duplex.
+What went wrong and how I fixed it:
+  Self-interruption on speakers; sensitivity tuning didn't separate echo from a real voice → dropped the feature.
+Decision made and the trade-off:
+  Half-duplex: reliable on any speakers, but the borrower must wait for the agent to finish. Revisit with a server TTS stream (echo-cancellable) or on a phone line.
+Interview talking point (one sentence):
+  "I built barge-in, watched the agent interrupt itself through laptop speakers, and learned that echo cancellation only works on audio the app plays itself — so barge-in is coupled to the TTS architecture, not a VAD setting."
+---
