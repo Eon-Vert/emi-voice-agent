@@ -1,4 +1,6 @@
 // Sarvam text-to-speech, called by the browser's sarvamTTS adapter. The key stays on the server.
+import { quotaResponse, takeQuota } from "@/lib/quota";
+
 // Costs real credits (≈ ₹2 per 1,000 characters; ₹100 free on signup, then calls fail with 402, never charged).
 const MAX_CHARS = 2500; // Sarvam's REST limit
 
@@ -10,6 +12,12 @@ export async function POST(request: Request) {
   if (!apiKey) return Response.json({ error: "Sarvam voice isn't set up (SARVAM_API_KEY missing)." }, { status: 503 });
 
   const hindi = /[ऀ-ॿ]/.test(text); // same Devanagari rule as the browser voice
+  try {
+    if (!(await takeQuota("sarvam_chars", text.length))) return quotaResponse("sarvam_chars");
+  } catch (e) {
+    console.error(e); // fail closed: no quota check, no paid call
+    return Response.json({ error: "Couldn't check the voice allowance. Switch Voice to Browser." }, { status: 503 });
+  }
   const res = await fetch("https://api.sarvam.ai/text-to-speech", {
     method: "POST",
     headers: { "Content-Type": "application/json", "api-subscription-key": apiKey },

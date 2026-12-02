@@ -26,6 +26,7 @@
 | 20 | Plain SQL schema file + setup script, Neon HTTP driver; CHECK constraints for outcome enum, rating, sentiment | Prisma / Drizzle ORM with migrations | No extra tooling; DB rejects invalid outcomes; schema changes are manual |
 | 21 | Outcome extracted by a separate LLM call at "End call", from the DB transcript; JSON validated with a Zod schema; dispute / hardship / human → callback task | Track outcome turn by turn; Gemini JSON-schema mode | Simple agent prompt, one extra request per call; vendor-neutral (works with any LLM) |
 | 22 | Sarvam Bulbul v4 Flash TTS (Roopa: hi recovery / en conversational) as a per-call option (default browser), via a server route; STT stays Groq | Sarvam for STT too; Sarvam default | Better Indian voice where it matters; ₹100 credits ≈ 30 calls, so opt-in |
+| 23 | Daily caps in a Postgres usage table (atomic upsert, fail closed) + 20-turn per-call cap; caps below vendor limits | Upstash/Redis rate limiter; per-tester accounts; rely on vendor 429s | No new service; one global budget, so a heavy tester can use it all |
 
 ## Mistakes and gotchas
 

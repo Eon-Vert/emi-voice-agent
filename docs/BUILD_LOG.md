@@ -559,3 +559,29 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "My identity check worked in text but failed in voice because Whisper wrote 'saat saat aath aath' as Hindi words — so I added a normalisation layer between STT and business rules, with the real failing transcript as a regression test."
 ---
+
+---
+Step 5: Usage limits (per call + daily caps)
+Phase: 3
+Time taken: ~30 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  db/schema.sql: usage table (day, kind, count); npm run db:setup → 7 tables.
+  src/lib/quota.ts: takeQuota(kind, amount) = one atomic SQL upsert that only adds if it stays under the cap. Daily caps (Pacific day, Gemini's reset = 1:30 pm IST):
+    conversation 40 · llm 400 (Gemini 500) · stt 1,500 (Groq 2,000) · sarvam_chars 5,000 (≈ ₹10/day of the ₹100). Overridable by DAILY_CAP_<KIND> env vars.
+  Routes: /api/chat (conversation on Start call, llm), /api/turn (stt, then llm only if speech), /api/end (llm, unless no customer turns), /api/tts (Sarvam characters).
+  Per-call cap: 20 turns (40 messages) → friendly "press End call" message instead of "Bad request".
+  Checked with a script against Neon: under/over/under cap → [true, false, true]; counter restored.
+Why:
+  Testers share one free tier; one curious friend could otherwise use up the day's 500 Gemini requests or the ₹100 Sarvam credits.
+Concept learned:
+  Rate limit (per minute, protects the vendor) vs quota (per day, protects your budget). Check-and-increment must be one atomic statement, or two testers at once can both slip past the cap.
+  Fail closed for spending: if the counter can't be checked, the paid call isn't made (logging, by contrast, fails open).
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Caps below the vendor limits leave headroom for Sevin; one global cap, not per tester (no tester accounts) — one heavy tester can use the whole day's allowance.
+  Counts requests attempted, not succeeded: a failed LLM call still uses a slot (simpler, errs on the safe side).
+Interview talking point (one sentence):
+  "I put a daily quota in front of every free-tier call — one atomic Postgres upsert per request, failing closed — so sharing the demo with friends can't take the service down for the day or spend my Sarvam credits."
+---

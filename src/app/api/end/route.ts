@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { getLLM } from "@/lib/llm";
+import { quotaResponse, takeQuota } from "@/lib/quota";
 import { extractionPrompt, HANDOFF_OUTCOMES, parseOutcome, type Outcome } from "@/lib/outcome";
 import { errorResponse } from "@/lib/turn";
 
@@ -22,6 +23,7 @@ export async function POST(request: Request) {
       // Customer never spoke: no need to spend an LLM call.
       result = { outcome: "no_response", promised_date: null, promised_amount: null, sentiment: "neutral", summary: "The customer did not respond." };
     } else {
+      if (!(await takeQuota("llm"))) return quotaResponse("llm");
       const transcript = turns.map((t) => `${t.role === "user" ? "Customer" : "Agent"}: ${t.text}`).join("\n");
       const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }); // YYYY-MM-DD in IST
       result = parseOutcome(await getLLM().reply(extractionPrompt(today), [{ role: "user", text: transcript }]));

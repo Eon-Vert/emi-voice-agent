@@ -57,3 +57,11 @@ CREATE TABLE IF NOT EXISTS feedback (
   comment text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- Daily usage counters for the free-tier caps. day = Pacific date (Gemini's quota resets at midnight Pacific).
+CREATE TABLE IF NOT EXISTS usage (
+  day date NOT NULL,
+  kind text NOT NULL,                    -- conversation | llm | stt | sarvam_chars
+  count integer NOT NULL DEFAULT 0,
+  PRIMARY KEY (day, kind)
+);

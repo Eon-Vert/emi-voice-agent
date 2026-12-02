@@ -5,6 +5,12 @@ import { getLLM, type ChatMessage } from "@/lib/llm";
 export const MAX_MESSAGES = 40;
 export const MAX_CHARS = 1000;
 
+// Per-call cap: one call can't burn more than ~20 LLM requests.
+export const TURN_LIMIT_ERROR = { error: `This call reached its limit of ${MAX_MESSAGES / 2} turns. Press "End call & get outcome".` };
+export function overTurnLimit(messagesAfterReply: number) {
+  return messagesAfterReply > MAX_MESSAGES;
+}
+
 // Validate a conversation sent by the browser (trust boundary).
 export function isValidHistory(history: unknown): history is ChatMessage[] {
   return (

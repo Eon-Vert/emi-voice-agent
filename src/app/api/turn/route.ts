@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { findBorrower } from "@/lib/borrowers";
 import { trySaveTurn } from "@/lib/db";
 import { getSTT } from "@/lib/stt";
-import { agentReply, errorResponse, isValidHistory, MAX_MESSAGES } from "@/lib/turn";
+import { quotaResponse, takeQuota } from "@/lib/quota";
+import { agentReply, errorResponse, isValidHistory, overTurnLimit, TURN_LIMIT_ERROR } from "@/lib/turn";
 
 const MAX_BYTES = 2_000_000; // ~1 min of compressed audio; under Vercel's 4.5 MB body limit
 
@@ -16,13 +17,15 @@ export async function POST(request: Request) {
   try {
     history = JSON.parse(String(form?.get("history") ?? "[]"));
   } catch {}
+  if (Array.isArray(history) && overTurnLimit(history.length + 2)) return NextResponse.json(TURN_LIMIT_ERROR, { status: 429 });
   const audioOk = audio instanceof Blob && audio.size > 0 && audio.size <= MAX_BYTES;
   // Leave room for the new user + assistant messages.
-  if (!audioOk || !borrower || !isValidHistory(history) || history.length > MAX_MESSAGES - 2) {
+  if (!audioOk || !borrower || !isValidHistory(history)) {
     return NextResponse.json({ error: "Bad request" }, { status: 400 });
   }
 
   try {
+    if (!(await takeQuota("stt"))) return quotaResponse("stt");
     const t0 = Date.now();
     // Hindi and Urdu sound the same, so auto-detect sometimes writes Urdu script; pin Hindi for Hindi/Hinglish borrowers.
     // shortcut: language fixed per borrower, so an "English" borrower switching to Hindi gets a poor transcript — upgrade to per-turn detection or Sarvam.
@@ -30,6 +33,7 @@ export async function POST(request: Request) {
     const t1 = Date.now();
     // Silence or noise: don't spend an LLM call, ask the browser to listen again.
     if (!transcript) return NextResponse.json({ transcript: "", reply: "", timings: { sttMs: t1 - t0, llmMs: 0 } });
+    if (!(await takeQuota("llm"))) return quotaResponse("llm");
     const heard = transcript.slice(0, 1000);
     const result = await agentReply(borrower, [...history, { role: "user", text: heard }]);
     const llmMs = Date.now() - t1;
