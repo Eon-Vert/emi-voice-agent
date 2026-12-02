@@ -1031,3 +1031,26 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I wrote pass and fail criteria for 30 scenarios before running anything, so the baseline couldn't be graded generously after the fact."
 ---
+
+---
+Step 6.2: Automated text simulator
+Phase: 6
+Time taken: ~45 min
+Cost: ₹0 (22 Groq requests in dry runs)
+What I did (exact commands, files created, settings changed):
+  scripts/scenarios.ts: scripted caller lines + accepted outcomes/date range/amount/rule for the 25 Auto scenarios.
+  scripts/simulate.ts: runs each scenario through the real agentReply() (no browser, DB or audio), extracts the outcome, grades with code checks + an LLM judge that reads the Good/Failure text from docs/TEST_PLAN.md; retries on 429; saves eval/<timestamp>.json.
+  scripts/alias.mjs: lets plain Node resolve the app's "@/..." and extensionless imports.
+  package.json: "eval" script (LLM_PROVIDER=groq LLM_FALLBACK=none). Run: npm run eval  or  npm run eval -- S01,S07
+  Dry run: S01, S19, S14 pass; S03 fails.
+Why:
+  Repeatable, cheap tests of the agent's decisions; the same 25 scenarios can be rerun after every fix.
+Concept learned:
+  Simulation testing; code checks (hard rules) vs LLM-as-judge (fuzzy quality); judges must be calibrated against human reading.
+What went wrong and how I fixed it:
+  S03 dry run found two real bugs: the agent doesn't know today's date (it accepted "next month's 20th" as 20 November 2026, a past date), and the LLM judge PASSED it anyway. The code date check caught it. Bugs left in place for the baseline.
+Decision made and the trade-off:
+  Scripted caller lines (deterministic, half the requests) instead of an LLM playing the borrower (more natural, but every run differs and costs double).
+Interview talking point (one sentence):
+  "My simulator pairs hard code checks with an LLM judge, and on day one the code check caught a past-date promise that the judge waved through, which is why I never trust a judge uncalibrated."
+---

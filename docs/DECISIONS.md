@@ -44,6 +44,7 @@
 | 38 | Vercel functions in sin1 (Singapore), same region as Neon (vercel.json) | Default iad1 (US East); bom1 (Mumbai, nearer callers) | DB round trip 215 → ~5 ms; AI turn p50 1.67 → 0.81 s; Hobby allows one region only, no failover region |
 | 39 | Real-time/phone path (design only): WebSocket call server + streaming STT/LLM/TTS, guards per sentence; Plivo for telephony | Twilio (≈ 11× per minute); Exotel (quote); keep turn-by-turn | < 1 s target and barge-in; needs an always-on server, paid credits and a lender's 1600 number/KYC |
 | 40 | Phase 6 automated text tests run on Groq gpt-oss-120b (`LLM_PROVIDER=groq LLM_FALLBACK=none`), keeping Gemini's 500/day for live use | Run tests on Gemini (the production model) | Saves Gemini quota (1,000/day on Groq); tests a different model than callers get, so spot-check key scenarios on Gemini; Groq 8K tokens/min ≈ 3 turns/min, so suites run slowly |
+| 41 | Phase 6 simulator: scripted caller lines run through the real `agentReply()`; graded by code checks + LLM judge (criteria read from TEST_PLAN.md); Node import hook instead of a new dependency | LLM-simulated borrower; tsx; eval platform (Coval, Hamming) | Deterministic and ~half the requests; less natural callers; judge uses the same model family as the agent, so it is lenient and needs spot-checking |
 
 ## Mistakes and gotchas
 
@@ -61,3 +62,4 @@
 - Measured latency (2 Dec 2026, live, turn-by-turn): ~2.4 s from end of speech to first sound; biggest hops: 0.8 s silence wait, ~1 s LLM.
 - Hindi speakers read phone numbers in pairs ("सतहत्तर अट्ठासी" = 77 88); Whisper garbles these every time (live test, 2 Dec 2026), so voice identity checks fail for them. Known gap, left open to avoid cost; fix = Sarvam Saaras STT + Hindi 11–99 words. Workaround: type the digits.
 - Vercel runs functions in iad1 (Washington DC) unless vercel.json sets `regions`. Check the x-vercel-id header (entry::function region) before assuming where code runs.
+- The agent prompt has no "today": it resolved "next month's 20th" to a past date (S03 dry run). LLM judges are lenient: the judge passed that call; only the code check caught it.
