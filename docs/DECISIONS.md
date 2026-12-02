@@ -43,6 +43,7 @@
 | 37 | Load test: text-only script against the live site (10 parallel calls × 3 turns + 30 parallel health checks), cleans up after itself | k6 / Artillery; voice load test | No new tool, saves STT quota; doesn't measure STT under load. Result: 30/30 ok, p95 1.9 s, 9/30 on the Groq backup |
 | 38 | Vercel functions in sin1 (Singapore), same region as Neon (vercel.json) | Default iad1 (US East); bom1 (Mumbai, nearer callers) | DB round trip 215 → ~5 ms; AI turn p50 1.67 → 0.81 s; Hobby allows one region only, no failover region |
 | 39 | Real-time/phone path (design only): WebSocket call server + streaming STT/LLM/TTS, guards per sentence; Plivo for telephony | Twilio (≈ 11× per minute); Exotel (quote); keep turn-by-turn | < 1 s target and barge-in; needs an always-on server, paid credits and a lender's 1600 number/KYC |
+| 40 | Phase 6 automated text tests run on Groq gpt-oss-120b (`LLM_PROVIDER=groq LLM_FALLBACK=none`), keeping Gemini's 500/day for live use | Run tests on Gemini (the production model) | Saves Gemini quota (1,000/day on Groq); tests a different model than callers get, so spot-check key scenarios on Gemini; Groq 8K tokens/min ≈ 3 turns/min, so suites run slowly |
 
 ## Mistakes and gotchas
 
