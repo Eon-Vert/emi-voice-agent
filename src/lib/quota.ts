@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { sql } from "@/lib/db";
 
 // Daily caps, below the free tiers so testers can't exhaust them (Sevin keeps the headroom).
@@ -32,3 +33,30 @@ export async function takeQuota(kind: QuotaKind, amount = 1): Promise<boolean> {
     RETURNING count`;
   return rows.length > 0 && amount <= limit(kind);
 }
+
+// Per-visitor caps, so one person (or a script) can't use the whole shared daily budget.
+// The visitor is a salted hash of their IP: no raw IP is stored. Vercel sets x-forwarded-for itself, so it can't be faked there.
+// shortcut: people behind one office/mobile network share a cap; upgrade to per-tester logins (Phase 6) if that bites.
+export const PER_VISITOR = { llm: 150, login_fail: 10 } as const;
+export function visitor(request: Request) {
+  const ip = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "local";
+  return createHash("sha256").update("visitor:" + (process.env.SITE_PASSWORD ?? "") + ip).digest("hex").slice(0, 16);
+}
+
+// Same atomic upsert as takeQuota, keyed "<kind>:<visitor>" in the usage table.
+export async function takeVisitorQuota(request: Request, kind: keyof typeof PER_VISITOR): Promise<boolean> {
+  const key = `${kind}:${visitor(request)}`;
+  const rows = await sql`
+    INSERT INTO usage (day, kind, count) VALUES ((now() AT TIME ZONE 'America/Los_Angeles')::date, ${key}, 1)
+    ON CONFLICT (day, kind) DO UPDATE SET count = usage.count + 1
+    WHERE usage.count + 1 <= ${PER_VISITOR[kind]}
+    RETURNING count`;
+  return rows.length > 0;
+}
+
+export async function visitorQuotaUsed(request: Request, kind: keyof typeof PER_VISITOR): Promise<number> {
+  const [row] = await sql`SELECT count FROM usage WHERE day = (now() AT TIME ZONE 'America/Los_Angeles')::date AND kind = ${`${kind}:${visitor(request)}`}`;
+  return row?.count ?? 0;
+}
+
+export const VISITOR_LIMIT_ERROR = { error: "You've reached today's per-person AI limit. Please try again tomorrow (resets 1:30 pm IST)." };

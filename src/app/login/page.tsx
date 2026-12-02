@@ -5,7 +5,9 @@ type Props = { searchParams: Promise<{ error?: string }> };
 // Reading the URL is per-request, so it sits in Suspense; the rest of the page is static.
 async function ErrorMessage({ searchParams }: Props) {
   const { error } = await searchParams;
-  return error ? <p role="alert" className="text-sm text-red-600">Wrong password. Try again.</p> : null;
+  if (!error) return null;
+  const text = error === "locked" ? "Too many wrong attempts. Try again tomorrow (resets 1:30 pm IST)." : "Wrong password. Try again.";
+  return <p role="alert" className="text-sm text-red-600">{text}</p>;
 }
 
 export default function LoginPage({ searchParams }: Props) {
