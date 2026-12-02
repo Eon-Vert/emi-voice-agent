@@ -1012,3 +1012,22 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Phase 5 turned a demo into something I could defend in production: per-turn traces, automatic LLM failover proven under load, signed history against prompt injection, a measured ₹1.7-per-call unit cost, and a halved latency from one region fix."
 ---
+
+---
+Step 6.1: Test plan (30 scenarios)
+Phase: 6
+Time taken: ~30 min (review)
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  Created docs/TEST_PLAN.md: 30 scenarios (25 Auto text, 5 Voice), each with tester script, pass, failure, expected outcome; always-on compliance checks; 3 known gaps listed up front; improvement-loop rule.
+Why:
+  Metrics are only meaningful against a fixed, written definition of "good" agreed before testing.
+Concept learned:
+  Test plan = scenario + expected behaviour + failure definition + expected structured outcome; split by what text can test vs what only audio can; holdout/unseen set to detect overfitting.
+What went wrong and how I fixed it:
+  Writing it exposed gaps before any test ran: no later-date limit in the prompt (S03), no silence handling in voice (S26).
+Decision made and the trade-off:
+  25 of 30 scenarios automated as text (cheap, repeatable) and only audio-specific ones manual; text tests miss STT errors, which the 5 voice scenarios cover.
+Interview talking point (one sentence):
+  "I wrote pass and fail criteria for 30 scenarios before running anything, so the baseline couldn't be graded generously after the fact."
+---
