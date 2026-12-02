@@ -13,6 +13,7 @@
 | 7 | One full-stack Next.js app (TypeScript, App Router) | Vite + separate Express backend | One project, one deploy, Vercel-native |
 | 8 | Private GitHub repo under Eon-Vert | Public repo | Avoid leaked keys; go public after a secrets check |
 | 9 | Shared-password gate: Next.js proxy + httpOnly cookie holding a SHA-256 of SITE_PASSWORD | Clerk / Auth.js user accounts; Vercel Password Protection (paid) | ~60 lines, ₹0, no vendor; no per-user identity, rotating the password logs everyone out |
+| 10 | LLM adapter via raw REST fetch; vendor chosen by LLM_PROVIDER | Google @google/genai SDK; Vercel AI SDK | No dependency, readable; hand-written request shape, no built-in retries/streaming |
 
 ## Mistakes and gotchas
 

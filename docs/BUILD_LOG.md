@@ -154,3 +154,26 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "The whole app sits behind a server-side gate: the password never reaches the browser, and the cookie is an httpOnly hash that becomes invalid the moment I rotate the password."
 ---
+
+---
+Step 2: LLM interface + Gemini adapter + 5 mock borrowers
+Phase: 1
+Time taken: ~30 min
+Cost: ₹0 (1–2 Gemini free requests)
+What I did (exact commands, files created, settings changed):
+  src/lib/llm/types.ts (the LLM "shape"), src/lib/llm/gemini.ts (Gemini via plain fetch, no SDK),
+  src/lib/llm/index.ts (getLLM picks vendor from LLM_PROVIDER, default gemini; GEMINI_MODEL optional),
+  src/lib/borrowers.ts (5 fake borrowers, one test scenario each), src/app/api/health/llm/route.ts (health check).
+  Tested: /api/health/llm → 401 without login; with login → ok, ~1.3 s, Hinglish greeting.
+Why:
+  The chat page (step 3) must not care which AI vendor answers; borrowers give repeatable test cases.
+Concept learned:
+  Interface/adapter ("ports and adapters"); system prompt vs conversation history; vendor role names differ (Gemini "model" = assistant);
+  health-check endpoints; 429 = rate limited.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Raw REST fetch over Google's SDK: no dependency and easy to read; we hand-write the request shape and miss SDK conveniences (retries, streaming helpers).
+Interview talking point (one sentence):
+  "The app talks to an LLM interface, not to Gemini, so switching vendors is one env var and one adapter file, and the 5 mock borrowers each test one collections scenario: on-time, late, hardship, dispute and wrong person."
+---
