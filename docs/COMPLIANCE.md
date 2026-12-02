@@ -39,3 +39,10 @@ Act 22 of 2023 (https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4
 
 ## Unverified / to re-check
 TRAI 19 Nov 2025 Direction (1600 migration deadlines), the 2018 TCCCPR base text, DPDP texts themselves, and how RBI's ID-card rule (written for visits) maps to phone/AI calls.
+
+## Where it lives in code (Phase 4 done)
+- Opening (AI + lender + recording) and identity guard: `src/lib/agent.ts` (`openingLine`, `leaksLoanInfo`), applied in `src/lib/turn.ts`.
+- Calling hours, attempt limits, "call me at X": `src/lib/policy.ts`, `tryCallPolicy` in `src/lib/db.ts` (demo mode: shown, not enforced).
+- Conduct (threats, shaming, waivers, upsell; abusive caller; manipulation): `src/lib/conduct.ts`, applied in `src/lib/turn.ts`.
+- DPDP notice and retention: `src/app/privacy/page.tsx`, `scripts/retention.ts`.
+- Tests: `scripts/agent.test.mjs`, `policy.test.mjs`, `conduct.test.mjs`.

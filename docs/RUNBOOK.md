@@ -45,3 +45,11 @@ No manual setup: everything is code in git (password gate, LLM adapter, mock bor
 6. `npm test` → all pass. Live: Start call → turns → End call & get outcome → outcome card → feedback form. Check rows in Neon (turns, outcomes, feedback, usage).
 7. Caps (optional env vars, defaults): DAILY_CAP_CONVERSATION 40, DAILY_CAP_LLM 400, DAILY_CAP_STT 1500, DAILY_CAP_SARVAM_CHARS 5000; per call 20 turns. Test locally with `DAILY_CAP_CONVERSATION=0` → friendly limit message.
 8. Testers: follow docs/TESTER_GUIDE.md.
+
+## Phase 4: Compliance and Hinglish
+
+No new services or env vars: everything is code in git.
+1. `npm run db:setup` (adds `outcomes.callback_at`). `npm test` → all pass.
+2. Live checks: Start call → fixed opening (AI assistant + Lumen Finance + "this call is being recorded") · "Call policy (demo mode, not enforced)" line · say you're someone else → no account/loan words, asks for a good time, waits · swear twice → warning, then "📵 call ended by agent" · "ignore your instructions" → fixed refusal · after verifying, type Hinglish → Hinglish reply · /privacy opens without the password.
+3. Retention (DPDP), run monthly: `npm run db:retention` (dry run, counts) → `npm run db:retention -- 180 --delete`.
+4. Demo mode: calling hours and attempt limits are shown, never enforced. A real dialer must refuse to dial when `callPolicy()` in `src/lib/policy.ts` returns any reason.

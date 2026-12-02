@@ -761,3 +761,22 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "Language is detected on every turn, not set once per customer, so even scripted compliance lines follow a borrower who switches from English to Hinglish mid-call."
 ---
+
+---
+Step 7: RUNBOOK, compliance map → code, Phase 4 complete
+Phase: 4
+Time taken: ~10 min
+Cost: ₹0
+What I did (exact commands, files created, settings changed):
+  docs/RUNBOOK.md: Phase 4 section (db:setup, live checks, monthly retention, demo-mode note). docs/COMPLIANCE.md: "where it lives in code" list. PLAN.md: Phase 4 ✅.
+Why:
+  PLAN.md: RUNBOOK at phase end; COMPLIANCE.md must point each rule to the code that enforces it.
+Concept learned:
+  A runbook turns "it works on my machine" into steps anyone can repeat, including recurring jobs like retention.
+What went wrong and how I fixed it:
+  Nothing.
+Decision made and the trade-off:
+  Retention stays a monthly manual run (in the RUNBOOK) until Phase 5 adds monitoring/cron.
+Interview talking point (one sentence):
+  "Phase 4 ended with a map from every RBI, TRAI and DPDP rule to the file and test that enforce it, so a reviewer can verify compliance in minutes."
+---
