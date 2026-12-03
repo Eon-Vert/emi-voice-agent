@@ -1145,3 +1145,22 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I designed the demo as a guided story, so a recruiter with no instructions can pick a character, answer a ringing phone, and review what the agent recorded in two minutes."
 ---
+
+Step 6.8: One action per screen, ASD-STE100 wording
+Phase: 6
+Time taken: ~1 h
+Cost: ₹0 (2 typed test calls; Gemini quota hit, Groq backup answered)
+What I did (exact commands, files created, settings changed):
+  src/app/Chat.tsx: 6 screens, one action each: Welcome (Start) → Select a person (tap a card) → Prepare (Call me) → Answer → Talk → Result (score, then Start again).
+  Call settings show only on Prepare. Decline or an empty call goes back to Prepare. Tips cut from 8 to 3.
+  All text rewritten in ASD-STE100 (Simplified Technical English): short sentences, one instruction per sentence, no contractions, approved verbs (push, select, give).
+  src/lib/borrowers.ts + DB: scenario text in STE.
+Concept learned (one or two sentences):
+  ASD-STE100 is a controlled English from aerospace manuals: a limited word list and rules so readers (also non-native) get one meaning only.
+What went wrong and how I fixed it:
+  Nothing broke. Gemini returned 429 (free quota) during the test; the Groq fallback took the turn, as designed.
+Decision made and the trade-off:
+  One action per screen adds 2 clicks (Start, Call me), but each screen has nothing to misread.
+Interview talking point (one sentence):
+  "I cut the demo to one action per screen and wrote it in Simplified Technical English, so any recruiter finishes a call with zero instructions."
+---

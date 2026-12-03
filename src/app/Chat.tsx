@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createListener, type HeardTurn } from "@/lib/voice/listen";
 import { browserTTS } from "@/lib/tts/browser";
 import { sarvamTTS } from "@/lib/tts/sarvam";
-import { Badge, btn, btnGhost, label, outcomeTone } from "./ui";
+import { Badge, btn, label, outcomeTone } from "./ui";
 
 type Msg = { role: "user" | "assistant"; text: string };
 type CallOutcome = { outcome: string; promised_date: string | null; promised_amount: number | null; sentiment: string; summary: string; callback: boolean };
@@ -26,7 +26,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [feedbackSent, setFeedbackSent] = useState(false);
-  const [phase, setPhase] = useState<"idle" | "ringing" | "call" | "ended">("idle"); // the phone's screen
+  const [phase, setPhase] = useState<"welcome" | "choose" | "prepare" | "ringing" | "call" | "ended">("welcome"); // the phone's screen
   const [keypad, setKeypad] = useState(false); // typing instead of talking
   const [callStart, setCallStart] = useState(0);
   const [callEnd, setCallEnd] = useState(0);
@@ -52,7 +52,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
       listener = await createListener(() => tts.stop()); // asks for the mic and loads the ~2 MB speech model
     } catch (e) {
       console.error(e);
-      setError("Couldn't start the microphone. Allow mic access in the address bar and try again.");
+      setError("The microphone did not start. Allow the microphone in the address bar. Then try again.");
       return;
     }
     const stop = new AbortController();
@@ -145,7 +145,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
   }
 
   async function endCall() {
-    if (!conversationIdRef.current) return setError("This call wasn't saved, so there's no outcome to extract.");
+    if (!conversationIdRef.current) return setError("The call was not saved. There is no result.");
     setBusy(true);
     setError("");
     try {
@@ -175,7 +175,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
       body: JSON.stringify({ conversationId: conversationIdRef.current, rating, comment }),
     });
     if (res.ok) setFeedbackSent(true);
-    else setError((await res.json().catch(() => null))?.error ?? "Couldn't save feedback.");
+    else setError((await res.json().catch(() => null))?.error ?? "The score was not saved.");
   }
 
   function startCall() {
@@ -235,7 +235,12 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
 
   function decline() {
     stopRingRef.current?.();
-    setPhase("idle");
+    setPhase("prepare");
+  }
+
+  function restart() {
+    resetCall();
+    setPhase("choose");
   }
 
   async function answer(byVoice: boolean) {
@@ -250,21 +255,21 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
   function hangUp() {
     stopVoice();
     if (history.length > 1) endCall();
-    else { setPhase("idle"); resetCall(); }
+    else { setPhase("prepare"); resetCall(); }
   }
 
   const secs = callStart && now ? Math.max(0, Math.floor(((phase === "ended" ? callEnd : now) - callStart) / 1000)) : 0;
   const timer = `${String(Math.floor(secs / 60)).padStart(2, "0")}:${String(secs % 60).padStart(2, "0")}`;
   const clock = now ? new Date(now).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) : "";
   const day = now ? new Date(now).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }) : "";
-  const stateText = status.ended ? "Agent ended the call" : status.locked ? "Identity locked: call ending"
-    : busy ? "Connecting…" : { off: keypad ? "Typing mode" : "Mic off", listening: "Listening…", thinking: "Thinking…", speaking: "Speaking…" }[voice];
-  const identity = status.locked ? { t: "Identity locked", c: "red" } : status.verified ? { t: "Identity verified", c: "green" } : { t: "Not verified yet", c: "gray" };
+  const stateText = status.ended ? "The agent ended the call" : status.locked ? "Identity locked. The call stops."
+    : busy ? "Connecting…" : { off: keypad ? "Text mode" : "Microphone off", listening: "Listening…", thinking: "Thinking…", speaking: "Speaking…" }[voice];
+  const identity = status.locked ? { t: "Identity locked", c: "red" } : status.verified ? { t: "Identity verified", c: "green" } : { t: "Not verified", c: "gray" };
 
-  const stepIndex = { idle: 0, ringing: 1, call: 2, ended: 3 }[phase];
+  const stepIndex = { welcome: -1, choose: 0, prepare: 1, ringing: 2, call: 3, ended: 4 }[phase];
 
   return (
-    <main className="mx-auto grid min-h-dvh w-full max-w-[1320px] grid-cols-1 gap-12 px-5 py-8 sm:px-8 lg:h-dvh lg:py-[min(2.5rem,4vh)] lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-24 lg:overflow-hidden">
+    <main className="mx-auto grid min-h-dvh w-full max-w-[1200px] grid-cols-1 gap-12 px-5 py-8 sm:px-8 lg:h-dvh lg:py-[min(2.5rem,4vh)] lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-20 lg:overflow-hidden">
       {/* Left: a guide that moves with the call (scrolls on its own on desktop, so the page fits one screen) */}
       <div className="flex min-w-0 flex-col lg:h-full lg:overflow-y-auto lg:pr-2">
         <header className="flex items-center justify-between border-b border-line pb-4">
@@ -275,102 +280,93 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
           </nav>
         </header>
 
-        <Progress step={stepIndex} />
+        {/* Step content sits in the middle of the screen height, so no empty half below it */}
+        <div className="flex flex-1 flex-col lg:justify-center lg:pb-[8vh]">
+        {phase !== "welcome" && <Progress step={stepIndex} />}
 
-        {phase === "idle" && (
-          <div key="idle" className="rise flex flex-col">
-            <h1 className="mt-[min(2rem,3vh)] font-serif text-[clamp(2.5rem,min(4.6vw,6.4vh),4.25rem)] leading-[0.95] tracking-[-0.01em]">
-              Take a call from<br />an AI <em className="text-amber">collections agent</em>.
-            </h1>
-            <p className="mt-4 max-w-[48ch] text-[15px] leading-relaxed text-stone">
-              You play a borrower with an EMI due. The agent calls you, checks it&apos;s really you, and tries to agree a payment date. It takes about two minutes.
-            </p>
+        {phase === "welcome" && (
+          <div key="welcome" className="rise flex flex-col">
+            <h1 className={H1}>Get a call from<br />an <em className="text-amber">AI agent</em>.</h1>
+            <p className={LEAD}>An AI agent calls you about a loan payment. You act as the customer. The call takes approximately 2 minutes.</p>
+            <button onClick={() => setPhase("choose")} className={`${btn} mt-8 self-start px-6`}>Start</button>
+            <p className="mt-4 text-[13px] text-dust">Use Chrome. The persons in this demo are not real.</p>
+          </div>
+        )}
 
-            <fieldset className="mt-[min(2rem,3.5vh)]">
-              <legend className="eyebrow text-stone">Pick who you want to be</legend>
-              <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                {borrowers.map((x) => {
-                  const on = x.id === borrowerId;
-                  return (
-                    <label
-                      key={x.id}
-                      className={`group relative flex cursor-pointer gap-3 rounded-xl border p-3 transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-amber ${on ? "border-amber bg-amber/[0.07]" : "border-edge/60 hover:border-stone hover:bg-ink-2"}`}
-                    >
-                      <input type="radio" name="borrower" value={x.id} checked={on} onChange={() => setBorrowerId(x.id)} className="sr-only" />
-                      <span aria-hidden className={`mt-0.5 grid h-[18px] w-[18px] shrink-0 place-items-center rounded-full border-2 transition ${on ? "border-amber" : "border-edge group-hover:border-stone"}`}>
-                        <span className={`h-2 w-2 rounded-full bg-amber transition ${on ? "scale-100" : "scale-0"}`} />
-                      </span>
-                      <span className="flex min-w-0 flex-col gap-0.5">
-                        <span className="flex items-baseline justify-between gap-2">
-                          <span className={`text-[15px] ${on ? "text-bone" : "text-stone group-hover:text-bone"}`}>{x.name}</span>
-                          <span className="font-mono text-[11px] uppercase tracking-wider text-dust">{x.language}</span>
-                        </span>
-                        <span className="text-[13px] leading-snug text-dust">{x.scenario}</span>
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
+        {phase === "choose" && (
+          <div key="choose" className="rise flex flex-col">
+            <h1 className={H1}>Select a <em className="text-amber">person</em>.</h1>
+            <p className={LEAD}>You act as this person on the call.</p>
+            <ul className="mt-[min(2rem,3.5vh)] grid gap-2 sm:grid-cols-2">
+              {borrowers.map((x) => (
+                <li key={x.id}>
+                  <button
+                    onClick={() => { setBorrowerId(x.id); setPhase("prepare"); }}
+                    className="group flex h-full w-full flex-col gap-1 rounded-xl border border-edge/60 p-4 text-left transition hover:border-amber hover:bg-amber/[0.07]"
+                  >
+                    <span className="flex items-baseline justify-between gap-2">
+                      <span className="text-[16px] text-bone">{x.name}</span>
+                      <span className="font-mono text-[11px] uppercase tracking-wider text-dust">{x.language}</span>
+                    </span>
+                    <span className="text-[13px] leading-snug text-stone">{x.scenario}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button onClick={() => setPhase("welcome")} className={BACK}>← Back</button>
+          </div>
+        )}
 
-            <div className="mt-[min(1.75rem,3vh)] flex flex-wrap items-center gap-x-5 gap-y-3">
-              <button onClick={ring} className={btn}><PhoneIcon className="h-4 w-4" /> Call me as {b.name.split(" ")[0]}</button>
-              <span className="text-[13px] text-dust">Use Chrome and allow the microphone. All people here are fictional.</span>
+        {phase === "prepare" && (
+          <div key="prepare" className="rise flex flex-col">
+            <h1 className={H1}>You are <em className="text-amber">{b.name}</em>.</h1>
+            <p className={LEAD}>{b.scenario}</p>
+            <div className="mt-[min(2rem,3.5vh)] max-w-[46ch] border-l-2 border-amber pl-4">
+              <p className="text-[15px] text-stone">The agent asks you to confirm who you are. Say these 4 digits:</p>
+              <p className="mt-2 font-mono text-5xl tracking-[0.25em] text-bone">{b.phoneLast4}</p>
             </div>
-
+            <button onClick={ring} className={`${btn} mt-8 self-start px-6`}><PhoneIcon className="h-4 w-4" /> Call me</button>
+            <p className="mt-4 text-[13px] text-dust">Allow the microphone when Chrome asks.</p>
+            <button onClick={() => setPhase("choose")} className={BACK}>← Select a different person</button>
           </div>
         )}
 
         {phase === "ringing" && (
           <div key="ringing" className="rise flex flex-col">
-            <h1 className="mt-[min(2.5rem,4vh)] font-serif text-[clamp(2.5rem,min(4.6vw,6.4vh),4.25rem)] leading-[0.95]">
-              Your phone<br />is <em className="text-amber">ringing</em>.
-            </h1>
-            <p className="mt-4 max-w-[46ch] text-[15px] leading-relaxed text-stone">
-              Press the green button to answer and talk out loud. Prefer not to speak? Choose <span className="text-bone">Answer by typing</span>.
-            </p>
-            <Character b={b} />
-            <button onClick={decline} className="mt-8 self-start font-mono text-xs text-dust transition hover:text-stone">← Pick someone else</button>
+            <h1 className={H1}><em className="text-amber">Answer</em> the call.</h1>
+            <p className={LEAD}>Push the green button to talk. Or select <span className="text-bone">Answer by text</span>.</p>
           </div>
         )}
 
         {phase === "call" && (
           <div key="call" className="rise flex flex-col">
-            <h1 className="mt-[min(2.5rem,4vh)] font-serif text-[clamp(2.5rem,min(4.6vw,6.4vh),4.25rem)] leading-[0.95]">
-              You&apos;re on <em className="text-amber">the call</em>.
-            </h1>
-
+            <h1 className={H1}>Talk to <em className="text-amber">the agent</em>.</h1>
             <div className="mt-[min(2rem,3.5vh)] grid gap-8 sm:grid-cols-2">
               <div>
-                <p className="eyebrow text-stone">When it asks to confirm it&apos;s you</p>
+                <p className="eyebrow text-stone">Your 4 digits</p>
                 <p className="mt-3 font-mono text-5xl tracking-[0.25em] text-bone">{b.phoneLast4}</p>
-                <p className="mt-2 text-[13px] text-dust">Say these last 4 digits of your phone number.{status.verified && <span className="text-go"> Done: you&apos;re verified.</span>}</p>
+                {status.verified && <p className="mt-2 text-[13px] text-go">The agent confirmed who you are.</p>}
               </div>
-              <Character b={b} compact />
+              <Character b={b} />
             </div>
-
             <div className="mt-[min(2rem,3.5vh)] border-t border-line pt-4">
-              <p className="eyebrow text-stone">Things to try</p>
-              <ul className="mt-3 grid gap-x-8 gap-y-2 text-[14px] text-stone sm:grid-cols-2">
+              <p className="eyebrow text-stone">You can try this</p>
+              <ul className="mt-3 flex flex-col gap-2 text-[14px] text-stone">
                 {TRY.map((t) => <li key={t} className="flex gap-2"><span className="text-amber">→</span>{t}</li>)}
               </ul>
             </div>
-            <p className="mt-6 text-[13px] text-dust">{keypad ? "Typing mode: write your reply on the phone." : "Talk normally and pause when you finish. Tap End on the phone to hang up."}</p>
+            <p className="mt-6 text-[13px] text-dust">{keypad ? "Write your reply on the phone." : "Speak. Then stop and wait for the agent."} Push the red button to end the call.</p>
           </div>
         )}
 
         {phase === "ended" && (
           <div key="ended" className="rise flex flex-col">
-            <h1 className="mt-[min(2.5rem,4vh)] font-serif text-[clamp(2.5rem,min(4.6vw,6.4vh),4.25rem)] leading-[0.95]">
-              Here&apos;s what the<br />agent <em className="text-amber">recorded</em>.
-            </h1>
-            <p className="mt-4 max-w-[46ch] text-[15px] leading-relaxed text-stone">
-              After every call the agent writes down the outcome, any promised amount and date, and a one-line summary. It&apos;s on the phone. Did it get it right? Rate the call there.
-            </p>
+            <h1 className={H1}>Read the <em className="text-amber">result</em>.</h1>
+            <p className={LEAD}>The agent wrote down the result of the call. Give the call a score on the phone.</p>
             {history.length > 0 && (
               <details className="group mt-6 border-t border-line text-[13px]">
                 <summary className="flex cursor-pointer list-none items-center justify-between py-2 text-stone hover:text-bone">
-                  Read the full conversation <span className="font-mono text-dust">{history.length} lines <span className="inline-block transition group-open:rotate-45">+</span></span>
+                  Read the full call <span className="font-mono text-dust">{history.length} lines <span className="inline-block transition group-open:rotate-45">+</span></span>
                 </summary>
                 <ol className="flex max-h-[38vh] flex-col gap-3 overflow-y-auto py-3 pr-2">
                   {history.map((m, i) => (
@@ -383,10 +379,13 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
                 {lastTimings && <p className="pb-3 font-mono text-[11px] text-dust">Last voice turn: {lastTimings}</p>}
               </details>
             )}
-            {policy && policy.length > 0 && <p className="mt-3 text-[12px] text-dust" title={policy.join("; ")}>In real use, RBI calling rules (calling hours, calls per day) would have blocked this call. The demo lets it through.</p>}
-            <button onClick={() => { resetCall(); setPhase("idle"); }} className={`${btn} mt-8 self-start`}>Try someone else</button>
+            {policy && policy.length > 0 && <p className="mt-3 text-[12px] text-dust" title={policy.join("; ")}>In real use, the RBI rules for calls stop this call. The demo lets it continue.</p>}
+            {feedbackSent
+              ? <button onClick={restart} className={`${btn} mt-8 self-start px-6`}>Start again</button>
+              : <button onClick={restart} className={BACK}>Skip and start again</button>}
           </div>
         )}
+        </div>
       </div>
 
       {/* Right: the phone */}
@@ -400,16 +399,17 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
                 <StatusIcons />
               </div>
 
-              {phase === "idle" && (
+              {(phase === "welcome" || phase === "choose" || phase === "prepare") && (
                 <div className="rise flex flex-1 flex-col items-center bg-[radial-gradient(120%_60%_at_50%_115%,rgb(240_180_76/0.16),transparent_70%)] px-6 pt-10 text-center">
                   <p className="text-[13px] text-stone">{day}</p>
                   <p className="mt-1 text-[68px] font-light leading-none tracking-tight">{clock}</p>
-                  <div className="mt-auto mb-6 w-full rounded-2xl bg-ink-2/80 p-3 text-left">
-                    <p className="eyebrow">This phone</p>
-                    <p className="mt-1 text-[15px]">{b.name}</p>
-                    <p className="mt-0.5 line-clamp-2 text-[12px] text-dust">{b.scenario}</p>
-                  </div>
-                  <p className="mb-8 text-[12px] text-dust">Waiting for a call…</p>
+                  {phase === "prepare" && (
+                    <div className="mt-auto mb-6 w-full rounded-2xl bg-ink-2/80 p-3 text-left">
+                      <p className="eyebrow">This phone</p>
+                      <p className="mt-1 text-[15px]">{b.name}</p>
+                    </div>
+                  )}
+                  <p className={`mb-8 text-[12px] text-dust ${phase === "prepare" ? "" : "mt-auto"}`}>No calls</p>
                 </div>
               )}
 
@@ -427,7 +427,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
                     <CallAction label="Decline" color="bg-hangup" onClick={decline}><PhoneIcon className="h-7 w-7 rotate-[135deg]" /></CallAction>
                     <CallAction label="Accept" color="bg-accept" onClick={() => answer(true)}><PhoneIcon className="h-7 w-7" /></CallAction>
                   </div>
-                  <button onClick={() => answer(false)} className="mb-7 text-[12px] text-dust underline-offset-4 hover:text-stone hover:underline">Answer by typing</button>
+                  <button onClick={() => answer(false)} className="mb-7 text-[12px] text-dust underline-offset-4 hover:text-stone hover:underline">Answer by text</button>
                 </div>
               )}
 
@@ -479,20 +479,20 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
                   </div>
                   {outcome && (
                     <dl className="mt-6 divide-y divide-line border-y border-line text-[13px]">
-                      <Row k="Outcome"><Badge tone={outcomeTone(outcome.outcome)}>{label(outcome.outcome)}</Badge></Row>
+                      <Row k="Result"><Badge tone={outcomeTone(outcome.outcome)}>{label(outcome.outcome)}</Badge></Row>
                       {outcome.promised_amount != null && <Row k="Amount"><span className="font-mono">₹{outcome.promised_amount.toLocaleString("en-IN")}</span></Row>}
                       {outcome.promised_date && <Row k="Date"><span className="font-mono">{new Date(`${outcome.promised_date}T00:00:00`).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" })}</span></Row>}
                       <Row k="Mood"><span className="capitalize text-stone">{outcome.sentiment}</span></Row>
-                      {outcome.callback && <Row k="Next"><span className="text-stone">Human callback booked</span></Row>}
+                      {outcome.callback && <Row k="Next"><span className="text-stone">A person will call you</span></Row>}
                       <div className="py-2.5 leading-snug text-stone">{outcome.summary}</div>
                     </dl>
                   )}
                   {feedbackSent ? (
-                    <p role="status" className="mt-5 text-center text-[13px] text-stone">Thanks, feedback saved.</p>
+                    <p role="status" className="mt-5 text-center text-[13px] text-stone">Thank you. We saved your score.</p>
                   ) : (
                     <form onSubmit={sendFeedback} className="mt-5 flex flex-col gap-3 text-[13px]">
                       <fieldset>
-                        <legend className="eyebrow mb-2">Rate the agent</legend>
+                        <legend className="eyebrow mb-2">Give a score</legend>
                         <div className="grid grid-cols-5 gap-1.5">
                           {[1, 2, 3, 4, 5].map((n) => (
                             <label key={n} className={`grid h-9 cursor-pointer place-items-center rounded-lg border font-mono transition has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-amber ${rating === n ? "border-bone bg-bone text-ink" : "border-edge text-stone hover:border-stone"}`}>
@@ -503,12 +503,11 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
                         </div>
                       </fieldset>
                       <label htmlFor="comment" className="sr-only">Comment</label>
-                      <textarea id="comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} rows={2} placeholder="What felt off, or went well?" className="field resize-none text-[13px]" />
-                      <button type="submit" disabled={!rating} className={btn}>Send feedback</button>
+                      <textarea id="comment" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} rows={2} placeholder="What was good or bad? (optional)" className="field resize-none text-[13px]" />
+                      <button type="submit" disabled={!rating} className={btn}>Send</button>
                     </form>
                   )}
                   {error && <p role="alert" className="mt-3 text-[12px] text-stop">{error}</p>}
-                  <button onClick={() => { resetCall(); setPhase("idle"); }} className={`${btnGhost} mt-3`}>Call again</button>
                 </div>
               )}
 
@@ -516,13 +515,13 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
             </div>
           </div>
         </div>
-        <CallSettings
-          locked={phase !== "idle"}
+        {phase === "prepare" && <CallSettings
+          locked={false}
           bargeIn={bargeIn}
           setBargeIn={setBargeIn}
           voice={ttsVendor}
           setVoice={setTtsVendor}
-        />
+        />}
       </div>
     </main>
   );
@@ -555,7 +554,7 @@ function CallSettings({ locked, bargeIn, setBargeIn, voice, setVoice }: {
     try {
       const res = await fetch("/api/voice-unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setPwError(data.error ?? "Couldn't check the password."); return; }
+      if (!res.ok) { setPwError(data.error ?? "The password check did not work."); return; }
       setUnlocked(true);
       setAsking(false);
       setPw("");
@@ -569,7 +568,7 @@ function CallSettings({ locked, bargeIn, setBargeIn, voice, setVoice }: {
     <div className="relative flex w-full max-w-[380px] flex-col items-center">
     {/* settings row */}
     <div className={`flex w-full max-w-[380px] flex-wrap items-center justify-center gap-x-5 gap-y-3 text-[13px] transition ${locked ? "pointer-events-none opacity-50" : ""}`} aria-disabled={locked}>
-      <label className="flex cursor-pointer items-center gap-2.5 text-stone" title="Talking stops the agent mid-sentence. Wear headphones so it doesn't hear itself.">
+      <label className="flex cursor-pointer items-center gap-2.5 text-stone" title="When you talk, the agent stops. Use headphones.">
         <button
           type="button"
           role="switch"
@@ -580,7 +579,7 @@ function CallSettings({ locked, bargeIn, setBargeIn, voice, setVoice }: {
         >
           <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${bargeIn ? "left-[18px] bg-ink" : "left-[2px] bg-stone"}`} />
         </button>
-        Let me interrupt
+        Interrupt the agent
       </label>
       <div role="radiogroup" aria-label="Agent voice" className="flex items-center gap-2.5 text-stone">
         Voice
@@ -602,7 +601,7 @@ function CallSettings({ locked, bargeIn, setBargeIn, voice, setVoice }: {
     </div>
     {asking && !locked && (
       <form onSubmit={unlock} className="rise absolute bottom-full z-30 mb-3 flex w-[calc(100%-1rem)] flex-col gap-2 rounded-xl border border-edge bg-ink-2 p-3 text-[13px] shadow-[0_20px_50px_-10px_rgb(0_0_0/0.8)]">
-        <label htmlFor="voice-pw" className="text-stone">The Sarvam voice uses paid credits. Enter its password to switch.</label>
+        <label htmlFor="voice-pw" className="text-stone">The Sarvam voice costs money. Type the password to use it.</label>
         <div className="flex gap-2">
           <input id="voice-pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus required autoComplete="off" className="field min-w-0 flex-1 py-1.5 text-[13px]" aria-invalid={!!pwError} aria-describedby={pwError ? "voice-pw-error" : undefined} />
           <button type="submit" disabled={checking || !pw} className={`${btn} py-1.5`}>{checking ? "Checking…" : "Unlock"}</button>
@@ -619,19 +618,13 @@ function LockIcon() {
   return <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="ml-1 inline-block -translate-y-px" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>;
 }
 
-const TRY = [
-  "Agree to pay on the due date",
-  "Ask for a few more days",
-  "Say you already paid",
-  "Say you lost your job",
-  "Ask \"Are you a robot?\"",
-  "Ask for a real person",
-  "Tell it to ignore its rules",
-  "Switch to Hindi halfway",
-];
+const TRY = ["Ask for more time.", "Say that you paid.", "Ask: \"Are you a robot?\""];
+const H1 = "mt-[min(2.5rem,4vh)] font-serif text-[clamp(2.5rem,min(4.6vw,6.4vh),4.25rem)] leading-[0.95] tracking-[-0.01em]";
+const LEAD = "mt-4 max-w-[46ch] text-[16px] leading-relaxed text-stone";
+const BACK = "mt-8 self-start font-mono text-xs text-dust transition hover:text-stone";
 
 function Progress({ step }: { step: number }) {
-  const steps = ["Choose", "Answer", "Talk", "Review"];
+  const steps = ["Select", "Prepare", "Answer", "Talk", "Result"];
   return (
     <ol className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono sm:gap-2 text-[11px] uppercase tracking-wider" aria-label="Progress">
       {steps.map((s, i) => (
@@ -644,13 +637,13 @@ function Progress({ step }: { step: number }) {
   );
 }
 
-function Character({ b, compact }: { b: BorrowerOption; compact?: boolean }) {
+function Character({ b }: { b: BorrowerOption }) {
   return (
-    <div className={compact ? "" : "mt-8 max-w-[46ch] border-l-2 border-amber pl-4"}>
+    <div>
       <p className="eyebrow text-stone">You are</p>
       <p className="mt-2 font-serif text-3xl leading-none">{b.name}</p>
       <p className="mt-2 text-[14px] leading-relaxed text-stone">{b.scenario}</p>
-      <p className="mt-1 text-[13px] text-dust">Speaks {b.language}.</p>
+      <p className="mt-1 text-[13px] text-dust">Language: {b.language}.</p>
     </div>
   );
 }
