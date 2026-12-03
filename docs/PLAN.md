@@ -14,7 +14,7 @@ Docs: append each step to BUILD_LOG.md (fixed format), keep DECISIONS.md current
 - Phase 4: compliance built into the design; Hinglish support ✅ (docs/COMPLIANCE.md maps each rule to code; real-call rules run in demo mode)
 - Phase 5: production hardening: concurrency + free-tier load test, retries/failure handling, logging/monitoring/alerts, per-conversation observability (latency per hop, transcript, LLM decisions), secrets management, cost per conversation (free vs paid at scale), security (password, borrower data, rate limiting, prompt-injection defence), admin page (borrower profiles, outcomes, transcripts), path to real-time streaming and phone calls ✅ (docs/COST.md, docs/REALTIME_AND_PHONE.md; hourly alert built but off)
 - Phase 6: testing and evaluation with before/after metrics ✅ (text: 52% → 96% on 25 scenarios, 88% on 50 unseen; voice tests S26–S30 + latency deferred, docs/VOICE_TESTS.md ready)
-- Phase 7: case-study write-up
+- Phase 7: case-study write-up ✅ (docs/CASE_STUDY.md; voice test results and real latency left as TBD)
 - Later (optional, paid): real-time streaming and real phone calls (Exotel/Plivo/Twilio; KYC, DLT)
 
 ## Agent requirements

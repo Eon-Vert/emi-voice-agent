@@ -1164,3 +1164,40 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "I cut the demo to one action per screen and wrote it in Simplified Technical English, so any recruiter finishes a call with zero instructions."
 ---
+
+---
+Step 7.1: Case-study outline and first draft
+Phase: 7
+Time taken: ~30 min
+Cost: ₹0 (no API calls)
+What I did (exact commands, files created, settings changed):
+  Agreed an 11-section outline aimed at a Product Analyst role at Aria Vox (voice AI for collections); added "Cost and observability" as section 7.
+  docs/CASE_STUDY.md: full first draft in ASD-STE100, built from PLAN, DECISIONS, EVAL_REPORT, COMPLIANCE, COST, REALTIME_AND_PHONE.
+  Placeholders left for the voice test results and real latency (docs/VOICE_TESTS.md).
+Concept learned (one or two sentences):
+  Pyramid principle: give the answer first (summary and results), then the reasons. Observability = logs, metrics, traces; cost optimization = measure each part, cut the biggest without losing quality.
+What went wrong and how I fixed it:
+  Nothing broke.
+Decision made and the trade-off:
+  Results-first, evaluation-heavy structure instead of a phase-by-phase story: easier to skim, but it hides how much work each phase took.
+Interview talking point (one sentence):
+  "My case study leads with the numbers and spends the most space on evaluation, because for a collections voice agent the grader and the compliance record matter more than the demo."
+---
+
+---
+Step 7.2: Summary as a one-pager, shorter case study
+Phase: 7
+Time taken: ~20 min
+Cost: ₹0 (no API calls)
+What I did (exact commands, files created, settings changed):
+  docs/CASE_STUDY.md section 1 rewritten as the one-pager: what I built, a 4-row results table, the grader finding. No separate file.
+  Removed repeats: decisions, flows and limits live only in their own sections. Decisions 6 → 4 rows; one cost bullet cut; "Path to production" + "What I would measure" merged into "Next steps"; 11 → 10 sections. Kept Sevin's own edits.
+Concept learned (one or two sentences):
+  The summary is the one-pager: it states each result once, and each later section gives the evidence for one result, with no repeats.
+What went wrong and how I fixed it:
+  First made a separate one-pager file; Sevin meant the summary itself. Deleted the file and moved its content into section 1.
+Decision made and the trade-off:
+  One file, no repeated text: easier to keep correct, but the summary can't be sent alone without the rest of the document.
+Interview talking point (one sentence):
+  "The first screen of my case study is a one-pager with four numbers; every section after it is evidence for one of those numbers."
+---
