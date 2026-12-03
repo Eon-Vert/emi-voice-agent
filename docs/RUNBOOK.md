@@ -57,6 +57,7 @@ No new services or env vars: everything is code in git.
 ## Phase 5: Production hardening
 
 New env var: `ADMIN_PASSWORD` (different from SITE_PASSWORD) in `.env.local` and Vercel. Optional: `LLM_PROVIDER` (gemini), `LLM_FALLBACK` (groq; `none` = off), `GROQ_LLM_MODEL` (openai/gpt-oss-120b). The backup LLM uses the existing `GROQ_API_KEY`.
+New env var (UI redesign): `VOICE_PASSWORD` in `.env.local` and Vercel. Picking the Sarvam voice asks for it; `/api/tts` refuses without the unlock cookie.
 1. `npm run db:setup` (adds turns.decision/model/stt_ms/llm_ms; seeds borrowers only if missing — edits made on /admin are kept). `npm test` → all pass.
 2. `vercel.json` pins functions to `sin1` (Singapore, same region as Neon). Check: an authenticated response's `x-vercel-id` header reads `…::sin1::…`.
 3. Health: open `/api/health` while logged in → `ok: true`, `warnings: []` (DB, Gemini, Groq; caps ≥ 80% and backup-LLM share are warnings; no AI quota spent). Hourly alert is off to save GitHub minutes: to switch on, add the `schedule` line described at the top of `.github/workflows/monitor.yml` and run `gh secret set SITE_PASSWORD --repo Eon-Vert/emi-voice-agent` (paste the password).

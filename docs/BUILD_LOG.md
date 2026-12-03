@@ -1120,3 +1120,28 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "After two fix rounds the agent went from 52% to 96% on the original set, and I stopped where the remaining case was a judgement call rather than a bug."
 ---
+
+---
+Step 6.7: UI/UX redesign (home, admin, call flow)
+Phase: 6
+Time taken: ~3 h (several review rounds)
+Cost: ₹0 (a few Gemini requests for typed test calls)
+What I did (exact commands, files created, settings changed):
+  Home: a phone that rings (ringtone, Accept/Decline), live call screen (timer, identity tag, voice meter, Talk/End/Keypad), call-ended outcome + rating.
+  Left side tells the story in 4 steps (Choose → Answer → Talk → Review); security digits only during the call, names only before it.
+  Borrower picker as radio cards; scenario text rewritten as plain role instructions (code + DB). Call settings moved under the phone.
+  Look: warm graphite, one amber accent, serif headlines, line icons; fits 1920×1080 with no page scroll.
+  Contrast fixed to WCAG 2.1 AA (text 4.5:1, controls 3:1), checked by measuring every visible text element in the browser: 0 failures.
+  Sarvam voice behind VOICE_PASSWORD: /api/voice-unlock sets an httpOnly cookie; /api/tts refuses (403) without it.
+  Admin, call detail and login pages restyled to match. New: src/app/ui.tsx (shared badge, labels, buttons).
+Why:
+  Recruiters should feel a real incoming call and follow simple instructions without a guide.
+Concept learned:
+  Progressive disclosure (show only what the current step needs); WCAG contrast ratios; client-side checks hide things, server-side checks protect them.
+What went wrong and how I fixed it:
+  First two designs read as "AI slop" (purple glows, gradient text, emoji, glass cards); replaced with a restrained type-led system. A stale CSS cache made the preview show the old theme; cleared it.
+Decision made and the trade-off:
+  Password check on the server, not in the page: slightly more code, but the paid voice can't be used by reading the JavaScript.
+Interview talking point (one sentence):
+  "I designed the demo as a guided story, so a recruiter with no instructions can pick a character, answer a ringing phone, and review what the agent recorded in two minutes."
+---

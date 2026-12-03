@@ -18,27 +18,27 @@ export const borrowers: Borrower[] = [
   {
     id: "b1", name: "Rahul Sharma", phoneLast4: "4521", dateOfBirth: "1990-03-14", language: "English",
     loanId: "PL-10021", product: "Personal loan", emiAmount: 8500, dueDate: "2026-12-05", daysOverdue: 0,
-    scenario: "Reminder before due date; cooperative, will pay on time.",
+    scenario: "Your EMI is due in a few days. You're happy to pay on time.",
   },
   {
     id: "b2", name: "Priya Nair", phoneLast4: "7788", dateOfBirth: "1987-08-22", language: "Hinglish",
     loanId: "TW-20456", product: "Two-wheeler loan", emiAmount: 3200, dueDate: "2026-11-25", daysOverdue: 7,
-    scenario: "Slightly late; salary delayed, asks for a few more days (promise to pay).",
+    scenario: "You're a week late because your salary came late. Ask for a few more days.",
   },
   {
     id: "b3", name: "Amit Verma", phoneLast4: "1934", dateOfBirth: "1982-01-30", language: "Hindi",
     loanId: "CD-30789", product: "Consumer durable loan", emiAmount: 2100, dueDate: "2026-11-02", daysOverdue: 30,
-    scenario: "30 days overdue; lost job, needs hardship options / restructuring.",
+    scenario: "You're a month behind because you lost your job. You can't pay right now.",
   },
   {
     id: "b4", name: "Sneha Iyer", phoneLast4: "6603", dateOfBirth: "1995-11-09", language: "English",
     loanId: "PL-10877", product: "Personal loan", emiAmount: 12000, dueDate: "2026-11-28", daysOverdue: 4,
-    scenario: "Disputes the amount; says she already paid. Agent must not argue, should log a dispute.",
+    scenario: "You're sure you already paid this EMI last week. Insist the records are wrong.",
   },
   {
     id: "b5", name: "Vikram Singh", phoneLast4: "2290", dateOfBirth: "1978-06-17", language: "Hinglish",
     loanId: "HL-40112", product: "Home loan", emiAmount: 27500, dueDate: "2026-11-20", daysOverdue: 12,
-    scenario: "Wrong person answers (family member). Agent must not reveal loan details before identity check.",
+    scenario: "You're Vikram's brother and picked up his phone. Vikram isn't home.",
   },
 ];
 

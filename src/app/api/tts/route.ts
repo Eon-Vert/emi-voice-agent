@@ -1,10 +1,15 @@
 // Sarvam text-to-speech, called by the browser's sarvamTTS adapter. The key stays on the server.
+import { cookies } from "next/headers";
+import { VOICE_COOKIE, authToken } from "@/lib/auth";
 import { quotaResponse, takeQuota } from "@/lib/quota";
 
 // Costs real credits (≈ ₹2 per 1,000 characters; ₹100 free on signup, then calls fail with 402, never charged).
 const MAX_CHARS = 2500; // Sarvam's REST limit
 
 export async function POST(request: Request) {
+  // Paid voice: only for browsers that entered VOICE_PASSWORD (/api/voice-unlock).
+  const unlocked = !!process.env.VOICE_PASSWORD && (await cookies()).get(VOICE_COOKIE)?.value === (await authToken("voice"));
+  if (!unlocked) return Response.json({ error: "The Sarvam voice needs its password. Switch the voice to Free." }, { status: 403 });
   const body = await request.json().catch(() => null);
   const text = typeof body?.text === "string" ? body.text.trim() : "";
   if (!text || text.length > MAX_CHARS) return Response.json({ error: "Bad request" }, { status: 400 });
