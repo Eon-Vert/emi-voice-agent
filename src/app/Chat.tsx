@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createListener, type HeardTurn } from "@/lib/voice/listen";
 import { browserTTS } from "@/lib/tts/browser";
 import { sarvamTTS } from "@/lib/tts/sarvam";
-import { Badge, btn, label, outcomeTone } from "./ui";
+import { Badge, btn, btnGhost, label, outcomeTone } from "./ui";
 
 type Msg = { role: "user" | "assistant"; text: string };
 type CallOutcome = { outcome: string; promised_date: string | null; promised_amount: number | null; sentiment: string; summary: string; callback: boolean };
@@ -26,7 +26,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [feedbackSent, setFeedbackSent] = useState(false);
-  const [phase, setPhase] = useState<"welcome" | "choose" | "prepare" | "ringing" | "call" | "ended">("welcome"); // the phone's screen
+  const [phase, setPhase] = useState<"welcome" | "hr" | "choose" | "prepare" | "ringing" | "call" | "ended">("welcome"); // the phone's screen
   const [keypad, setKeypad] = useState(false); // typing instead of talking
   const [callStart, setCallStart] = useState(0);
   const [callEnd, setCallEnd] = useState(0);
@@ -266,7 +266,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
     : busy ? "Connecting…" : { off: keypad ? "Text mode" : "Microphone off", listening: "Listening…", thinking: "Thinking…", speaking: "Speaking…" }[voice];
   const identity = status.locked ? { t: "Identity locked", c: "red" } : status.verified ? { t: "Identity verified", c: "green" } : { t: "Not verified", c: "gray" };
 
-  const stepIndex = { welcome: -1, choose: 0, prepare: 1, ringing: 2, call: 3, ended: 4 }[phase];
+  const stepIndex = { welcome: -1, choose: 0, prepare: 1, hr: 1, ringing: 2, call: 3, ended: 4 }[phase];
 
   return (
     <main className="mx-auto grid min-h-dvh w-full max-w-[1200px] grid-cols-1 gap-12 px-5 py-8 sm:px-8 lg:h-dvh lg:py-[min(2.5rem,4vh)] lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-20 lg:overflow-hidden">
@@ -325,9 +325,21 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
               <p className="text-[15px] text-stone">The agent asks you to confirm who you are. Say these 4 digits:</p>
               <p className="mt-2 font-mono text-5xl tracking-[0.25em] text-bone">{b.phoneLast4}</p>
             </div>
-            <button onClick={ring} className={`${btn} mt-8 self-start px-6`}><PhoneIcon className="h-4 w-4" /> Call me</button>
+            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+              <button onClick={() => setPhase("hr")} className={`${btn} px-6`}><PhoneIcon className="h-4 w-4" /> Call me</button>
+              <InterruptSwitch bargeIn={bargeIn} setBargeIn={setBargeIn} />
+            </div>
             <p className="mt-4 text-[13px] text-dust">Allow the microphone when Chrome asks.</p>
             <button onClick={() => setPhase("choose")} className={BACK}>← Select a different person</button>
+          </div>
+        )}
+
+        {phase === "hr" && (
+          <div key="hr" className="rise flex flex-col">
+            <h1 className={H1}>Are you from <em className="text-amber">HR or the company</em>?</h1>
+            <p className={LEAD}>HR and company persons can use the Sarvam voice. It is a more natural Indian voice.</p>
+            <VoiceChoice setVoice={setTtsVendor} onDone={ring} />
+            <button onClick={() => setPhase("prepare")} className={BACK}>← Back</button>
           </div>
         )}
 
@@ -399,7 +411,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
                 <StatusIcons />
               </div>
 
-              {(phase === "welcome" || phase === "choose" || phase === "prepare") && (
+              {(phase === "welcome" || phase === "hr" || phase === "choose" || phase === "prepare") && (
                 <div className="rise flex flex-1 flex-col items-center bg-[radial-gradient(120%_60%_at_50%_115%,rgb(240_180_76/0.16),transparent_70%)] px-6 pt-10 text-center">
                   <p className="text-[13px] text-stone">{day}</p>
                   <p className="mt-1 text-[68px] font-light leading-none tracking-tight">{clock}</p>
@@ -515,37 +527,35 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
             </div>
           </div>
         </div>
-        {phase === "prepare" && <CallSettings
-          locked={false}
-          bargeIn={bargeIn}
-          setBargeIn={setBargeIn}
-          voice={ttsVendor}
-          setVoice={setTtsVendor}
-        />}
       </div>
     </main>
   );
 }
 
 
-// Call settings sit under the phone: they change how the call behaves, so they live next to it. Locked once a call starts.
-function CallSettings({ locked, bargeIn, setBargeIn, voice, setVoice }: {
-  locked: boolean; bargeIn: boolean; setBargeIn: (v: boolean) => void; voice: "browser" | "sarvam"; setVoice: (v: "browser" | "sarvam") => void;
-}) {
-  const [unlocked, setUnlocked] = useState(false); // the server says this browser already entered the voice password
+// Prepare screen: the interrupt switch sits next to Call me; the paid voice is its own choice, for HR and company officials.
+function InterruptSwitch({ bargeIn, setBargeIn }: { bargeIn: boolean; setBargeIn: (v: boolean) => void }) {
+  return (
+    <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-stone">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={bargeIn}
+        onClick={() => setBargeIn(!bargeIn)}
+        className={`relative h-5 w-9 shrink-0 rounded-full border transition ${bargeIn ? "border-amber bg-amber" : "border-edge bg-ink-2"}`}
+      >
+        <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${bargeIn ? "left-[18px] bg-ink" : "left-[2px] bg-stone"}`} />
+      </button>
+      Let me interrupt the agent <span className="text-dust">(use headphones)</span>
+    </label>
+  );
+}
+
+function VoiceChoice({ setVoice, onDone }: { setVoice: (v: "browser" | "sarvam") => void; onDone: () => void }) {
   const [asking, setAsking] = useState(false);
   const [pw, setPw] = useState("");
   const [pwError, setPwError] = useState("");
   const [checking, setChecking] = useState(false);
-  useEffect(() => {
-    fetch("/api/voice-unlock").then((r) => r.json()).then((d) => setUnlocked(!!d.unlocked)).catch(() => {});
-  }, []);
-
-  function pick(v: "browser" | "sarvam") {
-    if (v === "sarvam" && !unlocked) { setAsking(true); setPwError(""); return; }
-    setAsking(false);
-    setVoice(v);
-  }
 
   async function unlock(e: React.FormEvent) {
     e.preventDefault();
@@ -555,67 +565,29 @@ function CallSettings({ locked, bargeIn, setBargeIn, voice, setVoice }: {
       const res = await fetch("/api/voice-unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) { setPwError(data.error ?? "The password check did not work."); return; }
-      setUnlocked(true);
-      setAsking(false);
-      setPw("");
       setVoice("sarvam");
+      onDone();
     } finally {
       setChecking(false);
     }
   }
 
-  return (
-    <div className="relative flex w-full max-w-[380px] flex-col items-center">
-    {/* settings row */}
-    <div className={`flex w-full max-w-[380px] flex-wrap items-center justify-center gap-x-5 gap-y-3 text-[13px] transition ${locked ? "pointer-events-none opacity-50" : ""}`} aria-disabled={locked}>
-      <label className="flex cursor-pointer items-center gap-2.5 text-stone" title="When you talk, the agent stops. Use headphones.">
-        <button
-          type="button"
-          role="switch"
-          aria-checked={bargeIn}
-          disabled={locked}
-          onClick={() => setBargeIn(!bargeIn)}
-          className={`relative h-5 w-9 rounded-full border transition ${bargeIn ? "border-amber bg-amber" : "border-edge bg-ink-2"}`}
-        >
-          <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${bargeIn ? "left-[18px] bg-ink" : "left-[2px] bg-stone"}`} />
-        </button>
-        Interrupt the agent
-      </label>
-      <div role="radiogroup" aria-label="Agent voice" className="flex items-center gap-2.5 text-stone">
-        Voice
-        <span className="flex rounded-full border border-edge p-0.5">
-          {([["browser", "Free"], ["sarvam", "Sarvam"]] as const).map(([v, name]) => (
-            <button
-              key={v}
-              type="button"
-              role="radio"
-              aria-checked={voice === v}
-              disabled={locked}
-              onClick={() => pick(v)}
-              title={v === "sarvam" ? (unlocked ? "More natural Indian voice; uses paid credits" : "More natural Indian voice; needs a password") : "Your browser's built-in voice"}
-              className={`rounded-full px-3 py-0.5 transition ${voice === v ? "bg-bone text-ink" : "text-stone hover:text-bone"}`}
-            >{name}{v === "sarvam" && !unlocked && <LockIcon />}</button>
-          ))}
-        </span>
-      </div>
-    </div>
-    {asking && !locked && (
-      <form onSubmit={unlock} className="rise absolute bottom-full z-30 mb-3 flex w-[calc(100%-1rem)] flex-col gap-2 rounded-xl border border-edge bg-ink-2 p-3 text-[13px] shadow-[0_20px_50px_-10px_rgb(0_0_0/0.8)]">
-        <label htmlFor="voice-pw" className="text-stone">The Sarvam voice costs money. Type the password to use it.</label>
-        <div className="flex gap-2">
-          <input id="voice-pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus required autoComplete="off" className="field min-w-0 flex-1 py-1.5 text-[13px]" aria-invalid={!!pwError} aria-describedby={pwError ? "voice-pw-error" : undefined} />
-          <button type="submit" disabled={checking || !pw} className={`${btn} py-1.5`}>{checking ? "Checking…" : "Unlock"}</button>
-          <button type="button" onClick={() => { setAsking(false); setPw(""); setPwError(""); }} className="px-2 text-dust hover:text-stone">Cancel</button>
-        </div>
-        {pwError && <p id="voice-pw-error" role="alert" className="text-stop">{pwError}</p>}
-      </form>
-    )}
+  if (!asking) return (
+    <div className="mt-8 flex gap-3">
+      <button onClick={() => setAsking(true)} className={`${btn} px-6`}>Yes</button>
+      <button onClick={() => { setVoice("browser"); onDone(); }} className={`${btnGhost} px-6`}>No</button>
     </div>
   );
-}
-
-function LockIcon() {
-  return <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" className="ml-1 inline-block -translate-y-px" aria-label="locked"><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" /></svg>;
+  return (
+    <form onSubmit={unlock} className="mt-8 flex max-w-[46ch] flex-col gap-2 text-[13px]">
+      <label htmlFor="voice-pw" className="text-[15px] text-stone">Type the password. Then the agent calls you.</label>
+      <div className="flex gap-2">
+        <input id="voice-pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus required autoComplete="off" className="field min-w-0 flex-1 text-[14px]" aria-invalid={!!pwError} aria-describedby={pwError ? "voice-pw-error" : undefined} />
+        <button type="submit" disabled={checking || !pw} className={`${btn} px-6`}><PhoneIcon className="h-4 w-4" /> {checking ? "Checking…" : "Call me"}</button>
+      </div>
+      {pwError && <p id="voice-pw-error" role="alert" className="text-stop">{pwError}</p>}
+    </form>
+  );
 }
 
 const TRY = ["Ask for more time.", "Say that you paid.", "Ask: \"Are you a robot?\""];
