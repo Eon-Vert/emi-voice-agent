@@ -28,9 +28,8 @@ export async function POST(request: Request) {
   try {
     if (!(await takeQuota("stt"))) return quotaResponse("stt");
     const t0 = Date.now();
-    // Hindi and Urdu sound the same, so auto-detect sometimes writes Urdu script; pin Hindi for Hindi/Hinglish borrowers.
-    // shortcut: language fixed per borrower, so an "English" borrower switching to Hindi gets a poor transcript — upgrade to per-turn detection or Sarvam.
-    const transcript = await getSTT().transcribe(audio, borrower.language === "English" ? "en" : "hi");
+    // English borrowers: auto-detect, so a switch to Hindi is heard (pinning "en" lost it in S24). Hindi/Hinglish stay pinned to "hi".
+    const transcript = await getSTT().transcribe(audio, borrower.language === "English" ? undefined : "hi");
     const t1 = Date.now();
     // Silence or noise: don't spend an LLM call, ask the browser to listen again.
     if (!transcript) return NextResponse.json({ transcript: "", reply: "", timings: { sttMs: t1 - t0, llmMs: 0 } });

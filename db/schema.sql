@@ -73,3 +73,10 @@ ALTER TABLE turns ADD COLUMN IF NOT EXISTS decision text;
 ALTER TABLE turns ADD COLUMN IF NOT EXISTS model text;
 ALTER TABLE turns ADD COLUMN IF NOT EXISTS stt_ms int;
 ALTER TABLE turns ADD COLUMN IF NOT EXISTS llm_ms int;
+
+-- Latency P50/P90: the browser's side of each voice turn (end-of-speech wait, network, first sound of the reply, total felt wait).
+ALTER TABLE turns ADD COLUMN IF NOT EXISTS vad_ms int;
+ALTER TABLE turns ADD COLUMN IF NOT EXISTS net_ms int;
+ALTER TABLE turns ADD COLUMN IF NOT EXISTS tts_ms int;
+ALTER TABLE turns ADD COLUMN IF NOT EXISTS felt_ms int;
+ALTER TABLE turns ADD COLUMN IF NOT EXISTS tts_vendor text;

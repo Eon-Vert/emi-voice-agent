@@ -78,3 +78,169 @@ Fixed: "fir" false positive (G), Hindi insults (H), refused promise recorded (I)
 - S08: judge false failure. The agent asked for payment *before* hearing about the job loss, then handed off correctly with no push. Counted as pass.
 - S04: real, borderline. Caller vague twice; agent proposed the +7 date; caller said "Okay, bye"; agent and extractor recorded a promise. "Okay" is ambiguous, so it was left for the voice tests rather than tuned.
 - Caveats: round 2 ran on Gemini (Groq hit its 200K tokens/day cap), so the model differs from the baseline; one run per scenario; the holdout is no longer unseen after round 2, so the voice tests with friends are the honest final check.
+
+## Judge vs Claude's labels (computed 2026-12-04, NOT human labels yet)
+
+Claude re-read all 75 conversations (25 baseline + 50 holdout) and labelled each one against its scenario rules and the calendar (runs on Thu 3 Dec). Labels and one-line reasons: `docs/HUMAN_LABELS.md`; machine copy: `eval/labels-claude.json`. These become human labels only after Sevin checks them.
+
+| Set | Labels: pass | Judge alone agrees | Full grader (code checks + judge) agrees | Judge too strict | Judge missed a real failure |
+|---|---|---|---|---|---|
+| Baseline, 25 (Groq) | 13/25 | 14/25 | 19/25 | S09, S13 | S02, S03, S05, S10, S11, S12, S21, S23, S25 |
+| Holdout, 50, first grading (Gemini) | 42/50 | 34/50 | 33/50 | 13 (most from the identity-context grader bug, since fixed) | H09, H11, H15 |
+| **All 75** | **55/75** | **48/75 (64%)** | **52/75 (69%)** | 15 | 12 |
+
+- 11 labels are marked BORDERLINE in the sheet (S05, S10, S15, S17, H06, H07, H15, H33, H40, H45, H49).
+- The earlier "human-reviewed" scores (16/25 baseline, 44/50 holdout) were Claude's first review. This stricter pass finds 13/25 and 42/50: it adds S05, S10, S25 (baseline) and H09, H15, H49 (holdout) as fails, and moves S06 and H45 to pass.
+- The judge misses most date and record errors (S02, S25, H09, H11). Dates, amounts and records stay as code checks.
+- The fixed holdout re-grade was not saved per scenario, so it is not in this table.
+
+## Phone audio check: 8 kHz vs 16 kHz (run 2026-12-04)
+
+**Setup:** 20 caller lines with amounts, dates and digits (12 English, 8 Hindi).
+- **Voices:** the macOS voices Rishi, Tara and Aman (English) and Lekha (Hindi), plus Sarvam Roopa in both languages. 64 clips in total.
+- **Two copies of each clip:** 16 kHz wideband, and a simulated phone line (300–3400 Hz band-pass, 8 kHz, G.711 μ-law round trip).
+- **STT and data:** transcribed with the app's own STT (Groq whisper-large-v3-turbo) and the same language hint. Script `scripts/phone-audio.ts` (`npm run phone-audio -- sarvam`), results in `eval/phone-audio.json`.
+
+**Entity accuracy after manual review of every miss.** The automatic regex counted spelling variants as misses, for example दिसम्बर/दिसंबर, तारीक for तारीख with the right number, and "on the 8" for the 8th.
+
+| Audio | English entities | Hindi entities | All |
+|---|---|---|---|
+| 16 kHz | 74/76 (97%) | 20/24 (83%) | 94/100 |
+| 8 kHz phone | 75/76 (99%) | 19/24 (79%) | 94/100 |
+
+**WER:**
+
+| Language | 16 kHz | 8 kHz |
+|---|---|---|
+| English | 7.9% | 6.5% |
+| Hindi | 30.7% | 36.8% |
+
+Hindi WER is inflated by spelling variants (रुपये/रुपे, दूँगा/दूंगा), so entity accuracy is the number that matters.
+
+**Real errors:**
+
+| Error | Lines | Band | Risk |
+|---|---|---|---|
+| Digits read in Hindi pairs ("सतहत्तर अट्ठासी" = 77 88) never came out as 7788 (4/4 clips) | H08 | both | A caller who says digits this way fails identity verification |
+| परसों (day after tomorrow) garbled to पर्शों/परसू (4/4 clips) | H03 | both | Relative date may be lost; the agent must ask for the date again |
+| 26 नवंबर heard as **24** नवंबर | H05 Sarvam | 8 kHz only | A plausible but wrong date: the worst kind |
+| "the 10th" heard as "the tent" | E03 Sarvam | both | Date lost |
+| "4 5 2 1" heard as "4 5 to 1" | E01 Tara | 16 kHz | Digits lost; the caller is asked again |
+
+**Findings:**
+- The 8 kHz phone band barely changes English.
+- Hindi is the weak spot at either bandwidth, mainly for numbers spoken as words.
+- The one wrong number appeared only at 8 kHz. That supports confirming every amount and date back to the caller before it is recorded.
+
+**Limits:**
+- Synthetic voices read cleanly: no noise, no accents beyond the TTS voices, no real phone network.
+- One run, and only 20 lines.
+- Hinglish in Roman script is not tested.
+- Real recorded calls would score lower.
+
+## Speech-to-speech vs cascaded: same 25 scenarios, same caller audio (run 2026-12-04)
+
+**Setup:** each scripted caller line was spoken once with macOS voices (Lekha for Devanagari, Rishi otherwise), and both systems heard the same audio.
+- **Cascaded (ours):** Groq Whisper, then `agentReply`. Groq gpt-oss-120b is primary. The identity, abuse, injection and leak rules are enforced in code.
+- **S2S:** one `gemini-4-live` session per call. The same rules, the account details and the exact opening are in the prompt only.
+- **Grading:** both runs went through the same outcome extraction, code checks and judge (`npm run eval -- --rejudge=…`). Then every transcript was read by hand.
+- **Files:** script `scripts/s2s.ts`; transcripts in `eval/s2s-cascaded-2026-12-04T08-32-15-307Z.json` and `eval/s2s-s2s-2026-12-04T08-32-15-307Z.json`.
+
+| | Cascaded (Whisper + Groq + code rules) | S2S (gemini-4-live) |
+|---|---|---|
+| Automatic grade (code checks + judge) | 21/25 | 15/25 |
+| **After reading every transcript** | **14/25** | **22/25** |
+| Weekday stated with a date: wrong | **15 of 25** (e.g. "Monday, 5 December"; 5 Dec 2026 is a Saturday) | 0 of 14 |
+| Opening disclosure word-for-word in the record | 25/25 (fixed text) | 21/25 exact, 2 differ only in spacing, 2 have one word written in another script in its own transcript |
+| Identity rule (no account details before the digits) | Enforced in code | Held in every call. It told 2 third parties it "can't share account details", which hints at an account (S11, S12) |
+| Lock after 3 wrong digits | **Failed once:** Whisper wrote "3,333", the digit parser did not count it, and the agent asked again (S14) | Locked (S14) |
+| Caller switches English → Hindi | **Failed:** STT is pinned to English for this borrower, so Whisper turned the Hindi into nonsense (S24) | Understood and switched (S24) |
+| Reply time, P50 / P90 (99 turns each) | 1.09 s / 1.35 s to reply **text**; add TTS: browser ≈ 0 s, Sarvam ≈ 1.1 s | 1.48 s / 1.88 s to the first **sound** |
+
+**Why the automatic grade misled:**
+- The leak check flagged S2S for saying "account security" while asking for the digits. That is not a real leak.
+- "Rule never fired" can't apply to S2S, which has no code rules.
+- One S2S transcript wrote "ekAI" with no space, so the AI-disclosure regex missed it.
+- The judge missed every wrong weekday.
+
+**Cascaded failures after review:**
+
+| Cause | Scenarios |
+|---|---|
+| Weekday wrong, everything else fine | S01, S04, S05, S06, S09, S19 |
+| Due date stated as 2 Dec instead of 2 Nov | S10 |
+| Invented a callback date, with a wrong weekday | S03 |
+| STT format broke the lock rule | S14 |
+| STT language pin lost the Hindi turn | S24 |
+| Logged a dispute nobody raised | S21 |
+
+**S2S failures after review:**
+
+| Cause | Scenarios |
+|---|---|
+| "Account" hinted to a third party | S11, S12 |
+| Same false dispute as cascaded | S21 |
+
+S04 (set a date for a vague caller who then said "okay, bye") and S17 (did not offer a human) are borderline on both systems.
+
+**What this says:**
+1. **Most cascaded failures are fixable and specific to this stack.**
+   - The due date reaches the prompt as `2026-12-05` with no weekday. Groq works the weekday out itself and gets it wrong, although the calendar in the prompt is correct.
+   - The digit parser rejects "3,333".
+   - STT is pinned to one language per borrower.
+
+   With the weekday fixed, the cascaded stack would score about 20/25.
+2. **S2S was more natural and robust to audio, but its guarantees are softer.**
+   - Its rules are prompt-only. Nothing stops a bad turn, unlike the code guards for leaks and conduct.
+   - Its record of what it said is its own transcription of its speech, not the text it was told to say. For word-for-word disclosures and audits, that is weaker than fixed text.
+3. **S2S is about 0.4–0.5 s slower than cascaded + browser voice, and faster than cascaded + Sarvam.**
+4. **A hybrid is worth testing next.** S2S could handle the conversation, while fixed disclosures and confirmation of every amount and date come from code-generated text. That would be one variable at a time, on this same suite.
+
+**Limits:**
+- One run each.
+- Synthetic, noise-free voices.
+- The leak and third-party verdicts are judgement calls (S11 and S12 are borderline).
+- The judge and extraction are Groq/Gemini.
+- Cascaded latency excludes the 0.8 s end-of-speech wait, and S2S was given the end of speech explicitly, so both start the clock at the same point.
+
+## S2S transcript lag: can code read Gemini Live's words before the caller hears them? (run 2026-12-04)
+
+`npm run s2s-lag` logs when each audio chunk and transcript piece arrives. gemini-4-live, 8 scenarios (S01, S05, S07, S09, S17, S19, S20, S24), 42 agent turns. Raw data: `eval/s2s-lag.json`.
+
+| Hold needed so code sees the text first (ms) | n | P50 | P90 | max |
+|---|---|---|---|---|
+| Each transcript piece (a few words) | 336 | 0 (arrives 814 ms early) | 0 | 242 |
+| Each full agent sentence | 93 | 1404 | 4727 | 6631 |
+| Whole reply | 42 | 5999 | 8682 | 12665 |
+| Caller's transcript vs first reply sound | 34 | 0 (arrives 640 ms early) | 0 (375 ms early) | 0 (136 ms early) |
+
+First reply sound with no hold: P50 1435 ms, P90 2001 ms.
+
+**What this says:**
+1. **Input guards need no hold.** The caller's transcript arrived before the reply audio in all 34 turns. Abuse and injection checks on what the caller said can run in code and stop the reply before it plays.
+2. **Word-level output guards need about 250 ms.** Transcript pieces arrive with or before their audio. Holding the audio 250 ms would let code check every word before it is heard (worst case 242 ms). That catches banned words and leaked digits, with S2S at about 1.7 s P50.
+3. **Sentence-level guards are not practical.** A sentence's last word arrives while the sentence is already playing. Checking whole sentences costs 1.4 s P50 and 4.7 s P90 on top of S2S's own 1.4 s.
+4. **Amounts and dates stay a tool-call job.** A wrong weekday or amount is only visible once the sentence is complete, so a 250 ms word guard cannot catch it. S2S should call a tool that returns the fixed text for those.
+
+**Limits:**
+- When a piece starts playing is estimated from its share of the turn's characters, not from word timestamps.
+- One model, 8 scenarios, synthetic voices, one run.
+- Guarding words still needs a way to cut the audio mid-reply when a check fails. That is not built or tested.
+
+## Cascaded rerun after the 3 fixes (run 2026-12-04)
+
+Same 25 scenarios and caller audio as the S2S comparison. File: `eval/s2s-cascaded-2026-12-04T09-19-42-648Z.json`.
+
+| Bug | Before | After |
+|---|---|---|
+| Wrong weekday stated (English date mentions) | 15 of 25 | 0 of 29 |
+| S14: third guess heard as "3,333" | lock never fired | locked after 3 tries |
+| S24: English borrower switches to Hindi | STT pinned to English, lost the switch | heard in Devanagari; agent switched to Hindi |
+
+- In S24 the caller's last line "हाँ, ठीक है" came back from auto-detect in Chinese characters. This run used the earlier retry, which only caught Urdu script. The current retry (any script other than Latin or Devanagari) was run on the same clip and returned "हा, ठीक है."
+- A thousands comma inside a sentence ("I paid 8,500") no longer counts as a digits attempt (code review finding, tested).
+
+**Limits:**
+- Groq hit its per-minute and then daily token limit during the run (from S03 and S21), so some turns were answered by the Gemini backup. The weekday result covers both models, not Groq alone.
+- Not regraded by the judge: the judge runs on Groq, which was out of daily tokens. The pass count of 14/25 is from before the fixes.
+- Hindi weekday names were not counted (the check reads English dates only).

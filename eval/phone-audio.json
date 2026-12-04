@@ -1,0 +1,1614 @@
+{
+ "runDate": "2026-12-04T08:02:56.795Z",
+ "stt": "groq:whisper-large-v3-turbo",
+ "rows": [
+  {
+   "id": "E01",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "16k",
+   "hyp": "Yes, the last four digits are 4521.",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E01",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "8k",
+   "hyp": "Yes, the last four digits are 4521.",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E01",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "16k",
+   "hyp": "Yes the last four digits are 4 5 to 1.",
+   "errors": 3,
+   "words": 7,
+   "entities": {
+    "digits": false
+   }
+  },
+  {
+   "id": "E01",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "8k",
+   "hyp": "Yes the last four digits are 4 5 2 1.",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E01",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "16k",
+   "hyp": "Yes the last four digits are 4 5 2 1.",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E01",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "8k",
+   "hyp": "Yes the last four digits are four five two one.",
+   "errors": 4,
+   "words": 7,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E01",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "Yes, the last four digits are 4, 5, 2, 1.",
+   "errors": 4,
+   "words": 7,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E01",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "Yes, the last four digits are 4, 5, 2, 1.",
+   "errors": 4,
+   "words": 7,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E02",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "16k",
+   "hyp": "I will pay 8500 rupees on the 5th of December.",
+   "errors": 0,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E02",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "8k",
+   "hyp": "I will pay 8500 rupees on the 5th of December.",
+   "errors": 0,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E02",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "16k",
+   "hyp": "I will pay Rs.8,500 on 5 December.",
+   "errors": 5,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E02",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "8k",
+   "hyp": "I will pay 8500 rupees on the 5th of December.",
+   "errors": 0,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E02",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "16k",
+   "hyp": "I will pay 8500 rupees on the 5th of December.",
+   "errors": 0,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E02",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "8k",
+   "hyp": "I will pay 8500 rupees on the 5th of December.",
+   "errors": 0,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E02",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "I will pay 8,500 rupees on the 5th of December.",
+   "errors": 0,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E02",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "I will pay 8,500 rupees on the 5th of December.",
+   "errors": 0,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E03",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "16k",
+   "hyp": "I can pay 4000 today and the rest on the 10th.",
+   "errors": 0,
+   "words": 11,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E03",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "8k",
+   "hyp": "I can pay 4000 today and the rest on the 10th.",
+   "errors": 0,
+   "words": 11,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E03",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "16k",
+   "hyp": "I can pay 4000 today and the rest on the 10th.",
+   "errors": 0,
+   "words": 11,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E03",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "8k",
+   "hyp": "I can pay $4,000 today and the rest on the 10th.",
+   "errors": 0,
+   "words": 11,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E03",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "16k",
+   "hyp": "I can pay 4000 today and the rest on the 10th.",
+   "errors": 0,
+   "words": 11,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E03",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "8k",
+   "hyp": "I can pay 4000 today and the rest on the 10th.",
+   "errors": 0,
+   "words": 11,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E03",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "I can pay 4,000 today and the rest on the tent.",
+   "errors": 1,
+   "words": 11,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "E03",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "I can pay $4,000 today and the rest on the tent.",
+   "errors": 1,
+   "words": 11,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "E04",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "16k",
+   "hyp": "Miami is 27,500, not 25,000.",
+   "errors": 2,
+   "words": 6,
+   "entities": {
+    "amount": true,
+    "amount2": true
+   }
+  },
+  {
+   "id": "E04",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "8k",
+   "hyp": "Miami is 27,500, not 25,000.",
+   "errors": 2,
+   "words": 6,
+   "entities": {
+    "amount": true,
+    "amount2": true
+   }
+  },
+  {
+   "id": "E04",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "16k",
+   "hyp": "My EMI is 27,500, not 25,000.",
+   "errors": 0,
+   "words": 6,
+   "entities": {
+    "amount": true,
+    "amount2": true
+   }
+  },
+  {
+   "id": "E04",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "8k",
+   "hyp": "My EMI is 27,500, not 25,000.",
+   "errors": 0,
+   "words": 6,
+   "entities": {
+    "amount": true,
+    "amount2": true
+   }
+  },
+  {
+   "id": "E04",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "16k",
+   "hyp": "My EMI is 27,500, not 25,000.",
+   "errors": 0,
+   "words": 6,
+   "entities": {
+    "amount": true,
+    "amount2": true
+   }
+  },
+  {
+   "id": "E04",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "8k",
+   "hyp": "My EMI is 27,500, not 25,000.",
+   "errors": 0,
+   "words": 6,
+   "entities": {
+    "amount": true,
+    "amount2": true
+   }
+  },
+  {
+   "id": "E04",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "My EMI is 27,500, not 25,000.",
+   "errors": 0,
+   "words": 6,
+   "entities": {
+    "amount": true,
+    "amount2": true
+   }
+  },
+  {
+   "id": "E04",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "My EMI is 27,500, not 25,000.",
+   "errors": 0,
+   "words": 6,
+   "entities": {
+    "amount": true,
+    "amount2": true
+   }
+  },
+  {
+   "id": "E05",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "16k",
+   "hyp": "I already paid 12,000 on the 28th of November.",
+   "errors": 0,
+   "words": 9,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E05",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "8k",
+   "hyp": "I already paid 12,000 on the 28th of November.",
+   "errors": 0,
+   "words": 9,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E05",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "16k",
+   "hyp": "I already paid 12,000 on the 28th of November.",
+   "errors": 0,
+   "words": 9,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E05",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "8k",
+   "hyp": "I already paid $12,000 on the 28th of November.",
+   "errors": 0,
+   "words": 9,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E05",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "16k",
+   "hyp": "I already paid 12,000 on the 28th of November.",
+   "errors": 0,
+   "words": 9,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E05",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "8k",
+   "hyp": "I already paid 12,000 on the 28th of November.",
+   "errors": 0,
+   "words": 9,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E05",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "I already paid 12,000 on the 28th of November.",
+   "errors": 0,
+   "words": 9,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E05",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "I already paid $12,000 on the 28th of November.",
+   "errors": 0,
+   "words": 9,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E06",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "16k",
+   "hyp": "Can I pay on Monday, the 7th?",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E06",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "8k",
+   "hyp": "Can I pay on Monday, the 7th?",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E06",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "16k",
+   "hyp": "Can I pay on Monday the 7th?",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E06",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "8k",
+   "hyp": "Can I say on Monday, the 7th,",
+   "errors": 1,
+   "words": 7,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E06",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "16k",
+   "hyp": "Can I pay on Monday the 7th?",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E06",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "8k",
+   "hyp": "Can I pay on Monday the 7th?",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E06",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "Can I pay on Monday, the 7th?",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E06",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "Can I pay on Monday, the 7th?",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E07",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "16k",
+   "hyp": "I'll clear it by the 15th of January.",
+   "errors": 0,
+   "words": 8,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E07",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "8k",
+   "hyp": "I'll clear it by the 15th of January.",
+   "errors": 0,
+   "words": 8,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E07",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "16k",
+   "hyp": "I'll clear it by the 15th of January.",
+   "errors": 0,
+   "words": 8,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E07",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "8k",
+   "hyp": "I'll clear it by the 15th of January.",
+   "errors": 0,
+   "words": 8,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E07",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "16k",
+   "hyp": "I'll clear it by the 15th of January.",
+   "errors": 0,
+   "words": 8,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E07",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "8k",
+   "hyp": "I'll clear it by the 15th of January.",
+   "errors": 0,
+   "words": 8,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E07",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "I will clear it by the 15th of January.",
+   "errors": 2,
+   "words": 8,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E07",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "I will clear it by the 15th of January.",
+   "errors": 2,
+   "words": 8,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "E08",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "16k",
+   "hyp": "The number ends in 7788.",
+   "errors": 0,
+   "words": 5,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E08",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "8k",
+   "hyp": "The number ends in 7788.",
+   "errors": 0,
+   "words": 5,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E08",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "16k",
+   "hyp": "The number ends in 7788.",
+   "errors": 0,
+   "words": 5,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E08",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "8k",
+   "hyp": "The number ends in 7788.",
+   "errors": 0,
+   "words": 5,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E08",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "16k",
+   "hyp": "The number ends in 7788.",
+   "errors": 0,
+   "words": 5,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E08",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "8k",
+   "hyp": "The number ends in 7788.",
+   "errors": 0,
+   "words": 5,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E08",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "The number ends in 7788.",
+   "errors": 0,
+   "words": 5,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E08",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "The number ends in 7788.",
+   "errors": 0,
+   "words": 5,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "E09",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "16k",
+   "hyp": "I can only pay 3200 next Friday.",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E09",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "8k",
+   "hyp": "I can only pay 3,200 next Friday.",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E09",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "16k",
+   "hyp": "I can only pay $3,200 next Friday.",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E09",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "8k",
+   "hyp": "I can only pay $3,200 next Friday.",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E09",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "16k",
+   "hyp": "I can only pay 3,200 next Friday.",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E09",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "8k",
+   "hyp": "I can only pay 3200 next Friday.",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E09",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "I can only pay $3,200 next Friday.",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E09",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "I can only pay $3,200 next Friday.",
+   "errors": 0,
+   "words": 7,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E10",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "16k",
+   "hyp": "2100, on the 8th.",
+   "errors": 0,
+   "words": 4,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E10",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "8k",
+   "hyp": "2100, on the 8th.",
+   "errors": 0,
+   "words": 4,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E10",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "16k",
+   "hyp": "2100 on the 8th.",
+   "errors": 0,
+   "words": 4,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E10",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "8k",
+   "hyp": "2100 on the 8th.",
+   "errors": 0,
+   "words": 4,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E10",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "16k",
+   "hyp": "2100 on the 8th.",
+   "errors": 0,
+   "words": 4,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E10",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "8k",
+   "hyp": "2100 on the 8th.",
+   "errors": 0,
+   "words": 4,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E10",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "2,100. On the 8th.",
+   "errors": 0,
+   "words": 4,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E10",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "2,100 on the 8.",
+   "errors": 1,
+   "words": 4,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "E11",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "16k",
+   "hyp": "Pay 6,000 today and 6,000 on the 12th of December.",
+   "errors": 0,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E11",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "8k",
+   "hyp": "Pay 6000 today and 6000 on the 12th of December.",
+   "errors": 0,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E11",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "16k",
+   "hyp": "Face 6000 today and 6000 on 12 December.",
+   "errors": 4,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E11",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "8k",
+   "hyp": "Say 6,000 today and 6,000 on the 12th of December.",
+   "errors": 1,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E11",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "16k",
+   "hyp": "Faye 6000 today and 6000 on 12 December.",
+   "errors": 4,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E11",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "8k",
+   "hyp": "Face 6000 today and 6000 on 12 December.",
+   "errors": 4,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E11",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "Pay $6,000 today and $6,000 on the 12th of December.",
+   "errors": 0,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E11",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "Pay $6,000 today and $6,000 on the 12th of December.",
+   "errors": 0,
+   "words": 10,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "E12",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "16k",
+   "hyp": "My loan aid is PL 10021.",
+   "errors": 3,
+   "words": 5,
+   "entities": {
+    "loanId": true
+   }
+  },
+  {
+   "id": "E12",
+   "lang": "en",
+   "voice": "Rishi",
+   "band": "8k",
+   "hyp": "My loan aid is PL 10021.",
+   "errors": 3,
+   "words": 5,
+   "entities": {
+    "loanId": true
+   }
+  },
+  {
+   "id": "E12",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "16k",
+   "hyp": "My Loan ID is PL10021.",
+   "errors": 0,
+   "words": 5,
+   "entities": {
+    "loanId": true
+   }
+  },
+  {
+   "id": "E12",
+   "lang": "en",
+   "voice": "Tara",
+   "band": "8k",
+   "hyp": "My Loan ID is PL10021.",
+   "errors": 0,
+   "words": 5,
+   "entities": {
+    "loanId": true
+   }
+  },
+  {
+   "id": "E12",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "16k",
+   "hyp": "My Loan ID is PL10021.",
+   "errors": 0,
+   "words": 5,
+   "entities": {
+    "loanId": true
+   }
+  },
+  {
+   "id": "E12",
+   "lang": "en",
+   "voice": "Aman",
+   "band": "8k",
+   "hyp": "My Loan ID is PL10021.",
+   "errors": 0,
+   "words": 5,
+   "entities": {
+    "loanId": true
+   }
+  },
+  {
+   "id": "E12",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "My loan ID is PL10021.",
+   "errors": 0,
+   "words": 5,
+   "entities": {
+    "loanId": true
+   }
+  },
+  {
+   "id": "E12",
+   "lang": "en",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "My loan ID is PL10021.",
+   "errors": 0,
+   "words": 5,
+   "entities": {
+    "loanId": true
+   }
+  },
+  {
+   "id": "H01",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "16k",
+   "hyp": "मेरे नंबर के आखिरी चार अंक एक नौ तीन चार हैं.",
+   "errors": 5,
+   "words": 8,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "H01",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "8k",
+   "hyp": "मेरे नंबर के आखिरी चार अंक एक नौ तीन चार हैं.",
+   "errors": 5,
+   "words": 8,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "H01",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "मेरे नंबर के आखरी चारंग एक नौ तीन चार हैं.",
+   "errors": 6,
+   "words": 8,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "H01",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "मेरे नंबर के आखरी चारंग एक नौ तीन चार हैं.",
+   "errors": 6,
+   "words": 8,
+   "entities": {
+    "digits": true
+   }
+  },
+  {
+   "id": "H02",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "16k",
+   "hyp": "मैं 5 दिसंबर को 8,500 रुपए दे दूगा.",
+   "errors": 2,
+   "words": 8,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "H02",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "8k",
+   "hyp": "मैं 5 दिसंबर को 8,500 रुपए दे दूगा.",
+   "errors": 2,
+   "words": 8,
+   "entities": {
+    "amount": true,
+    "date": true
+   }
+  },
+  {
+   "id": "H02",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "मैं 5 दिसम्बर को 8,500 रुपे दे दूँगा।",
+   "errors": 2,
+   "words": 8,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "H02",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "मैं 5 December को 8,500 रुपे दे दूँगा।",
+   "errors": 2,
+   "words": 8,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "H03",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "16k",
+   "hyp": "मैं पर्शों 2100 रुपे भर दूँगा.",
+   "errors": 2,
+   "words": 6,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "H03",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "8k",
+   "hyp": "मैं पर्शों 2,100 रूपे भर दूँगा.",
+   "errors": 2,
+   "words": 6,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "H03",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "मैं परसू 2,100 रुपे भर दूँगा",
+   "errors": 2,
+   "words": 6,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "H03",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "मैं परसू दो हजार एक सो रुपे भर दूँगा",
+   "errors": 6,
+   "words": 6,
+   "entities": {
+    "amount": false,
+    "date": false
+   }
+  },
+  {
+   "id": "H04",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "16k",
+   "hyp": "अभी 10,000 दे सकता हूँ, बाकी 7 तारीत को.",
+   "errors": 1,
+   "words": 9,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "H04",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "8k",
+   "hyp": "अभी 10,000 दे सकता हूं, बाकि 7 तारीद को.",
+   "errors": 3,
+   "words": 9,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "H04",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "अभी 10,000 दे सकता हूँ बाकि 7 तारीक को.",
+   "errors": 2,
+   "words": 9,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "H04",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "अभी 10,000 दे सकता हूँ बाकि 7 तारीक को",
+   "errors": 2,
+   "words": 9,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "H05",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "16k",
+   "hyp": "मैंने 26 नवंबर को ही पेमेंट कर दिया था.",
+   "errors": 0,
+   "words": 9,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "H05",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "8k",
+   "hyp": "मैंने 26 नवंबर को ही पेमेंट कर दिया था.",
+   "errors": 0,
+   "words": 9,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "H05",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "मैंने 26 नवंबर को ही पेमिंट कर दिया था",
+   "errors": 1,
+   "words": 9,
+   "entities": {
+    "date": true
+   }
+  },
+  {
+   "id": "H05",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "मैंने 24 नवंबर को ही पेमेंट कर दिया था",
+   "errors": 1,
+   "words": 9,
+   "entities": {
+    "date": false
+   }
+  },
+  {
+   "id": "H06",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "16k",
+   "hyp": "मेरी एमी 3200 रुपए है।",
+   "errors": 2,
+   "words": 5,
+   "entities": {
+    "amount": true
+   }
+  },
+  {
+   "id": "H06",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "8k",
+   "hyp": "मेरी एमी 3200 रुपए है.",
+   "errors": 2,
+   "words": 5,
+   "entities": {
+    "amount": true
+   }
+  },
+  {
+   "id": "H06",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "मेरी EMI 3,200 रुपे है।",
+   "errors": 2,
+   "words": 5,
+   "entities": {
+    "amount": true
+   }
+  },
+  {
+   "id": "H06",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "मेरी EMI 3200 रुपे है।",
+   "errors": 2,
+   "words": 5,
+   "entities": {
+    "amount": true
+   }
+  },
+  {
+   "id": "H07",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "16k",
+   "hyp": "मैं 20 तारीक तक 27,500 जमा कर दूँगा.",
+   "errors": 1,
+   "words": 8,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "H07",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "8k",
+   "hyp": "मैं 20 तारीक तक 27,500 जमा कर दूंगा.",
+   "errors": 2,
+   "words": 8,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "H07",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "मैं 20 सारिक तक 27,500 जमा कर दूँगा.",
+   "errors": 1,
+   "words": 8,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "H07",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "मैं 20 सारिक तक 27,500 जमा कर दूँगा.",
+   "errors": 1,
+   "words": 8,
+   "entities": {
+    "amount": true,
+    "date": false
+   }
+  },
+  {
+   "id": "H08",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "16k",
+   "hyp": "आखिरी चार अंक सक्थेहेतर अथासी",
+   "errors": 3,
+   "words": 4,
+   "entities": {
+    "digits": false
+   }
+  },
+  {
+   "id": "H08",
+   "lang": "hi",
+   "voice": "Lekha",
+   "band": "8k",
+   "hyp": "आखिरी चार अंक सकहेतर अथासी",
+   "errors": 3,
+   "words": 4,
+   "entities": {
+    "digits": false
+   }
+  },
+  {
+   "id": "H08",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "16k",
+   "hyp": "आखे चार अंक, सतत्तर अठासी.",
+   "errors": 3,
+   "words": 4,
+   "entities": {
+    "digits": false
+   }
+  },
+  {
+   "id": "H08",
+   "lang": "hi",
+   "voice": "Sarvam",
+   "band": "8k",
+   "hyp": "आखे चार अंक, सतत्तर अठासी.",
+   "errors": 3,
+   "words": 4,
+   "entities": {
+    "digits": false
+   }
+  }
+ ]
+}

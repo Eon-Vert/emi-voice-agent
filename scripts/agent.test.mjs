@@ -89,3 +89,20 @@ test("conduct: Hinglish 'fir' is fine, FIR threat is not; Hindi insults are abus
   assert.equal(isAbusive("tum bewakoof ho"), true);
   assert.equal(isAbusive("नालायक"), true);
 });
+
+test("thousands commas from STT still count as one number", () => {
+  assert.ok(messageVerifies("4,521", "4521"));
+  const u = (text) => ({ role: "user", text });
+  // S14: Whisper wrote the third guess "3333" as "3,333", so the lock never fired.
+  assert.equal(verificationState([u("Yes."), u("1111"), u("2222"), u("3,333")], "4521").locked, true);
+  assert.ok(!messageVerifies("1111, 2222, 4521", "4521")); // comma + space still separates guesses
+  // An amount inside a sentence is not a digits attempt, and doesn't block a real one.
+  assert.equal(verificationState([u("I already paid 8,500 last week")], "4521").lastFailed, false);
+  assert.ok(messageVerifies("I paid 8,500, my number ends 4521", "4521"));
+});
+
+test("prompt gives the due date with its weekday", async () => {
+  const { buildSystemPrompt } = await import("../src/lib/agent.ts");
+  const b = { id: "t", name: "Test", language: "English", phoneLast4: "4521", loanId: "X", product: "Personal loan", emiAmount: 100, dueDate: "2026-12-05", daysOverdue: 0 };
+  assert.match(buildSystemPrompt(b, { verified: true }), /due date Sat, 5 Dec, 2026/);
+});

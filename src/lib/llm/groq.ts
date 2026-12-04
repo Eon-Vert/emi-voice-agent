@@ -1,6 +1,6 @@
 import type { ChatMessage, LLM } from "./types";
 
-// Groq's OpenAI-compatible chat endpoint. Used as the backup LLM; same key as Groq STT.
+// Groq's OpenAI-compatible chat endpoint. The primary LLM (fastest measured); same key as Groq STT.
 export function groqLLM(): LLM {
   const apiKey = process.env.GROQ_API_KEY;
   if (!apiKey) throw new Error("GROQ_API_KEY is not set");

@@ -28,6 +28,9 @@ const RUN = new RegExp(`(?<![\\p{L}\\p{M}])${WORD}(?:[\\s,.-]+${WORD})*(?![\\p{L
 export function spokenToDigits(text: string): string {
   return text
     .replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)) // Devanagari numerals
+    // Whisper writes a spoken "3333" as "3,333". Join only when that number is the whole message,
+    // so an amount in a sentence ("I paid 8,500") stays separate and is not taken as a digits attempt.
+    .trim().replace(/^(\d{1,3}(?:,\d{2,3})+)[.!?]?$/, (_, n: string) => n.replace(/,/g, ""))
     .replace(RUN, (run) => run.split(/[\s,.-]+/).map((w) => DIGIT_WORDS[w.toLowerCase()]).join(""));
 }
 
@@ -140,8 +143,9 @@ const LANGUAGE_STYLE: Record<Language, string> = {
 export const MAX_DELAY_DAYS = 7; // latest payment date the agent may accept, counted from today (PLAN.md: configurable limit)
 
 // LLMs don't know today's date and are bad at date maths, so hand them a ready-made calendar (IST).
+// Also used for the due date: given only "2026-12-05", Groq guessed its weekday wrong in 15 of 25 calls.
+const fmt = (d: Date) => d.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", year: "numeric" });
 export function calendar(now = new Date(), days = MAX_DELAY_DAYS): string {
-  const fmt = (d: Date) => d.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "numeric", month: "short", year: "numeric" });
   return Array.from({ length: days + 1 }, (_, i) => `${i === 0 ? "today" : `+${i}`}: ${fmt(new Date(now.getTime() + i * 86_400_000))}`).join("; ");
 }
 
@@ -169,7 +173,7 @@ If the digits they give are wrong, say they don't match and ask them to try agai
   return `${intro}
 The customer's identity is VERIFIED. Account details:
 - Product: ${b.product}, loan ID ${b.loanId}
-- EMI amount: Rs ${b.emiAmount}, due date ${b.dueDate}. ${status}
+- EMI amount: Rs ${b.emiAmount}, due date ${fmt(new Date(b.dueDate))}. ${status}
 Your goal: remind them of the EMI and get a clear outcome, one of:
 - PAID: they say they already paid -> thank them; if they dispute the amount or say it's already paid but our records disagree,
   do not argue, say you'll raise a dispute ticket and the team will verify within 3 working days.

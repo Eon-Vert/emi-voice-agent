@@ -37,12 +37,10 @@ body {
 
 ::selection { background: rgb(240 180 76 / 0.35); }
 
-/* Small uppercase mono label. */
+/* Small mono label, sentence case. */
 @utility eyebrow {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 0.6875rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
   color: var(--color-dust);
 }
 

@@ -1201,3 +1201,64 @@ Decision made and the trade-off:
 Interview talking point (one sentence):
   "The first screen of my case study is a one-pager with four numbers; every section after it is evidence for one of those numbers."
 ---
+
+## Step 6.9: UI polish (unslop pass)
+
+- Labels are sentence case now. The `eyebrow` utility, the progress steps and the language tag no longer use uppercase or wide letter spacing.
+- Removed the amber glow behind the phone lock screen.
+- The interrupt switch moves with `translate` and has no `transition-all`.
+- The phone status bar uses weight 500, not 600.
+
+## Step 7.1: Judge vs human agreement as a number
+
+- Claude labelled all 75 conversations (docs/HUMAN_LABELS.md, eval/labels-claude.json). Judge alone agrees 48/75, code checks + judge 52/75. Not human labels until Sevin checks them.
+- Renamed CASE_STUDY.md/.pdf to case_study_Aria.md/.pdf. A separate case study for Skit.ai comes next.
+
+## Step 7.2: Latency P50/P90 per step
+
+- The browser already measured each voice turn (end-of-speech wait, network, TTS first sound, total wait) but only showed it on screen. It now saves them: new columns on `turns` (vad_ms, net_ms, tts_ms, felt_ms, tts_vendor) and a small `/api/latency` route that fills the latest assistant turn of the call.
+- STT and LLM times were already saved per turn.
+- `npm run latency` prints P50/P90 for every step, overall and per TTS vendor, and warns under 50 turns.
+- TTS is measured to the first sound, not the first byte: that is what the caller hears. For Sarvam it includes the network fetch.
+- Numbers: still to run (50+ voice turns).
+
+## Step 7.3: Fix the two slow steps
+
+First 14 voice turns (before the fix): caller waited P50 5.3 s, P90 9.1 s. LLM P50 3.2 s / P90 6.0 s (all Gemini), Sarvam first sound P50 1.9 s / P90 4.2 s.
+- LLM: Gemini's 0 thinking tokens ruled out thinking. Same prompt, 10 calls each: Groq P50 0.68 s / P90 0.96 s, Gemini 1.2 s / 5.9 s plus 429s. Groq is now primary, Gemini the backup (DECISIONS). A vendor that returns 429 is skipped for 60 s, so turns after Groq's daily limit go straight to Gemini.
+- Sarvam: the REST API returns one whole clip, and its time grows with length (17 chars ≈ 0.6 s, 209 chars ≈ 3-3.7 s). The page now sends the reply one sentence at a time and plays the first as soon as it arrives.
+- Tests: fallback cooldown and sentence chunking added (28 pass).
+- `npm run latency -- "2026-12-04 13:00"` reports only turns after the fix. Numbers after the fix: still to run.
+- Interim after the fix (31 turns, 30 answered by Groq): caller waits P50 2.4 s / P90 4.7 s (was 5.3 s / 9.1 s). Browser voice 2.2 s / 2.4 s; Sarvam 4.0 s / 4.9 s. LLM 0.56 s / 0.96 s (was 3.2 s / 6.0 s). Sarvam first sound 1.1 s / 2.1 s (was 1.9 s / 4.2 s). Still under 50 turns.
+- Stopped at 31 turns after the fix (decision: enough for the case study). Quote as "n = 31; P90 rests on the slowest 3-4 turns". Groq had daily allowance left during all 31; turns on the Gemini backup will be slower.
+
+## Step 7.4: 8 kHz phone audio check (item 5)
+
+- `scripts/phone-audio.ts`: 20 lines × 4–5 voices (macOS + Sarvam) → 64 clips, each at 16 kHz and on a simulated phone line (300–3400 Hz, 8 kHz, μ-law), transcribed with the app's STT. ≈ ₹2 of Sarvam credit, 128 Groq STT requests. Audio is in eval/phone-audio/ (gitignored).
+- After review, entities right: 94/100 at 16 kHz and 94/100 at 8 kHz. English 97–99%, Hindi 79–83%.
+- Real errors: Hindi pair-read digits (4/4 fail), परसों garbled (4/4), one wrong date only at 8 kHz (26 → 24 Nov), "10th" → "tent". Details in EVAL_REPORT.md.
+
+## Step 7.5: S2S (Gemini Live) vs cascaded on the 25 scenarios (item 4)
+
+- `scripts/s2s.ts` (`npm run s2s`): the same spoken caller audio goes to both systems. One gemini-4-live session per call; extraction and grading are the same as the text eval.
+- After reading every transcript: cascaded 14/25, S2S 22/25. The automatic grade said the reverse (21 vs 15) because its leak and rule checks don't fit S2S and the judge missed wrong weekdays.
+- Found: Groq states wrong weekdays (15/25 date mentions), mostly for the due date, which the prompt gives with no weekday. Also "3,333" defeats the digit lock, and the STT language pin loses a Hindi switch.
+- Latency: cascaded 1.09/1.35 s to text (+TTS) vs S2S 1.48/1.88 s to first audio.
+- ₹0: Gemini Live free tier, about 100 Groq STT calls, about 150 LLM calls.
+
+## Step 7.6: How far Gemini Live's transcript trails its audio
+
+- Question: in a hybrid, can we hold back the S2S audio so code guards read the transcript first?
+- `scripts/s2s-lag.ts` (`npm run s2s-lag`): logs arrival times of audio and transcript pieces, 8 scenarios, 42 turns. ₹0 (Gemini Live free tier).
+- Caller transcript arrives before the reply audio every time (P50 640 ms early), so input guards are free.
+- Agent transcript pieces arrive with their audio (worst 242 ms late): a 250 ms hold covers word-level guards. Whole sentences need 1.4 s P50 / 4.7 s P90, which is too slow.
+- Decision for the hybrid: input guards + 250 ms word guard + tool calls for amounts and dates. Details in EVAL_REPORT.md.
+
+## Step 7.7: Fix the 3 cascaded bugs found by the S2S comparison
+
+- Prompt gives the due date with its weekday ("Sat, 5 Dec, 2026"), from the same formatter as the calendar.
+- Digit parser: "3,333" counts as 3333 only when it is the whole message, so amounts in a sentence are not taken as PIN tries.
+- STT: English borrowers are auto-detected per turn; any result in a script other than Latin or Devanagari is transcribed again as Hindi (one extra call, only then). Hindi/Hinglish stay pinned to "hi".
+- Tests: 31 pass (comma cases, weekday in prompt, STT retry with a faked Whisper).
+- Rerun of the 25 audio scenarios: wrong weekdays 15/25 → 0/29, S14 locks, S24 switches to Hindi. Groq ran out of daily tokens mid-run, so the judge regrade waits for the reset.
+- `ARCH=cascaded npm run s2s` runs one side only.

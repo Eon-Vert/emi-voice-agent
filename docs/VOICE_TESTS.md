@@ -44,3 +44,5 @@ FROM turns
 WHERE role = 'assistant' AND stt_ms IS NOT NULL AND created_at > now() - interval '1 day';
 ```
 p50 = the typical turn, p95 = the slow ones (1 in 20 is slower). Target: the caller waits under 1 second.
+
+Full per-step P50/P90, including the end-of-speech wait, network, TTS to first sound and the total wait: `npm run latency` (or `npm run latency -- 2026-12-04` for turns from that date). Each voice turn saves these after the reply is spoken.

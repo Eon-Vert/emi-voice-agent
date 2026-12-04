@@ -101,6 +101,9 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
         const { startMs } = await speak(data.reply);
         const felt = heard.vadWaitMs + total + startMs; // from when you stopped talking to the first sound
         setLastTimings(`${hops} · TTS start ${startMs} ms → you waited ≈ ${felt} ms (target < 1000)`);
+        // Save this turn's browser-side timings for the P50/P90 report; never blocks or breaks the call.
+        fetch("/api/latency", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ conversationId: conversationIdRef.current, vadMs: Math.round(heard.vadWaitMs), netMs: Math.max(0, net), ttsMs: startMs, feltMs: Math.round(felt), ttsVendor }) }).catch(() => {});
         if (data.locked || data.ended) break;
       }
     } catch (e) {
@@ -306,7 +309,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
                   >
                     <span className="flex items-baseline justify-between gap-2">
                       <span className="text-[16px] text-bone">{x.name}</span>
-                      <span className="font-mono text-[11px] uppercase tracking-wider text-dust">{x.language}</span>
+                      <span className="font-mono text-xs text-dust">{x.language}</span>
                     </span>
                     <span className="text-[13px] leading-snug text-stone">{x.scenario}</span>
                   </button>
@@ -406,13 +409,13 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
           <div className="rounded-[2.85rem] bg-black p-[9px]">
             <div className="relative flex aspect-[9/19.2] flex-col overflow-hidden rounded-[2.35rem] bg-[#0c0c0b]">
               <div className="absolute left-1/2 top-[10px] z-20 h-[26px] w-[92px] -translate-x-1/2 rounded-full bg-black" />
-              <div className="relative z-10 flex items-center justify-between px-7 pt-[15px] text-[13px] font-semibold tabular-nums text-bone">
+              <div className="relative z-10 flex items-center justify-between px-7 pt-[15px] text-[13px] font-medium tabular-nums text-bone">
                 <span>{clock}</span>
                 <StatusIcons />
               </div>
 
               {(phase === "welcome" || phase === "hr" || phase === "choose" || phase === "prepare") && (
-                <div className="rise flex flex-1 flex-col items-center bg-[radial-gradient(120%_60%_at_50%_115%,rgb(240_180_76/0.16),transparent_70%)] px-6 pt-10 text-center">
+                <div className="rise flex flex-1 flex-col items-center px-6 pt-10 text-center">
                   <p className="text-[13px] text-stone">{day}</p>
                   <p className="mt-1 text-[68px] font-light leading-none tracking-tight">{clock}</p>
                   {phase === "prepare" && (
@@ -544,7 +547,7 @@ function InterruptSwitch({ bargeIn, setBargeIn }: { bargeIn: boolean; setBargeIn
         onClick={() => setBargeIn(!bargeIn)}
         className={`relative h-5 w-9 shrink-0 rounded-full border transition ${bargeIn ? "border-amber bg-amber" : "border-edge bg-ink-2"}`}
       >
-        <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full transition-all ${bargeIn ? "left-[18px] bg-ink" : "left-[2px] bg-stone"}`} />
+        <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 left-[2px] rounded-full transition-[translate,background-color] duration-150 ${bargeIn ? "translate-x-4 bg-ink" : "bg-stone"}`} />
       </button>
       Let me interrupt the agent <span className="text-dust">(use headphones)</span>
     </label>
@@ -598,7 +601,7 @@ const BACK = "mt-8 self-start font-mono text-xs text-dust transition hover:text-
 function Progress({ step }: { step: number }) {
   const steps = ["Select", "Prepare", "Answer", "Talk", "Result"];
   return (
-    <ol className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono sm:gap-2 text-[11px] uppercase tracking-wider" aria-label="Progress">
+    <ol className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono sm:gap-2 text-xs" aria-label="Progress">
       {steps.map((s, i) => (
         <li key={s} className="flex items-center gap-2 whitespace-nowrap" aria-current={i === step ? "step" : undefined}>
           <span className={i === step ? "text-amber" : i < step ? "text-stone" : "text-dust"}>{String(i + 1).padStart(2, "0")} {s}</span>
