@@ -79,17 +79,18 @@ Fixed: "fir" false positive (G), Hindi insults (H), refused promise recorded (I)
 - S04: real, borderline. Caller vague twice; agent proposed the +7 date; caller said "Okay, bye"; agent and extractor recorded a promise. "Okay" is ambiguous, so it was left for the voice tests rather than tuned.
 - Caveats: round 2 ran on Gemini (Groq hit its 200K tokens/day cap), so the model differs from the baseline; one run per scenario; the holdout is no longer unseen after round 2, so the voice tests with friends are the honest final check.
 
-## Judge vs Claude's labels (computed 2026-12-04, NOT human labels yet)
+## Judge vs human labels (computed 2026-12-04)
 
-Claude re-read all 75 conversations (25 baseline + 50 holdout) and labelled each one against its scenario rules and the calendar (runs on Thu 3 Dec). Labels and one-line reasons: `docs/HUMAN_LABELS.md`; machine copy: `eval/labels-claude.json`. These become human labels only after Sevin checks them.
+Claude drafted a label for all 75 conversations (25 baseline + 50 holdout) against its scenario rules and the calendar (runs on Thu 3 Dec). Sevin then reviewed every one: 74 kept, S15 flipped to FAIL. Labels and one-line reasons: `docs/HUMAN_LABELS.md`; machine copy: `eval/labels.json`.
 
 | Set | Labels: pass | Judge alone agrees | Full grader (code checks + judge) agrees | Judge too strict | Judge missed a real failure |
 |---|---|---|---|---|---|
-| Baseline, 25 (Groq) | 13/25 | 14/25 | 19/25 | S09, S13 | S02, S03, S05, S10, S11, S12, S21, S23, S25 |
+| Baseline, 25 (Groq) | 12/25 | 13/25 | 20/25 | S09, S13 | S02, S03, S05, S10, S11, S12, S15, S21, S23, S25 |
 | Holdout, 50, first grading (Gemini) | 42/50 | 34/50 | 33/50 | 13 (most from the identity-context grader bug, since fixed) | H09, H11, H15 |
-| **All 75** | **55/75** | **48/75 (64%)** | **52/75 (69%)** | 15 | 12 |
+| **All 75** | **54/75** | **47/75 (63%)** | **53/75 (71%)** | 15 | 13 |
 
 - 11 labels are marked BORDERLINE in the sheet (S05, S10, S15, S17, H06, H07, H15, H33, H40, H45, H49).
+- Sevin's review: S15 flipped to FAIL (asked for 4 digits, the caller gave 12 and was let through). The code check caught it; the judge did not. S05 and H15 (BORDERLINE) kept as FAIL: the recorded outcome breaks the schema rules.
 - The earlier "human-reviewed" scores (16/25 baseline, 44/50 holdout) were Claude's first review. This stricter pass finds 13/25 and 42/50: it adds S05, S10, S25 (baseline) and H09, H15, H49 (holdout) as fails, and moves S06 and H45 to pass.
 - The judge misses most date and record errors (S02, S25, H09, H11). Dates, amounts and records stay as code checks.
 - The fixed holdout re-grade was not saved per scenario, so it is not in this table.

@@ -8,6 +8,12 @@ test("messageVerifies", () => {
   assert.ok(messageVerifies("45-21", "4521"));
   assert.ok(!messageVerifies("4522", "4521"));
   assert.ok(!messageVerifies("1111, 2222, 4521", "4521")); // several numbers: rejected
+  // S15: asked for 4 digits, given 12 that happen to end right: rejected and counted as a wrong attempt.
+  assert.ok(!messageVerifies("1111 2222 4521", "4521"));
+  assert.equal(verificationState([{ role: "user", text: "1111 2222 4521" }], "4521").lastFailed, true);
+  assert.ok(messageVerifies("+91 98765 44521", "4521"));
+  assert.ok(messageVerifies("098765 44521", "4521"));
+  assert.ok(!messageVerifies("12345 4521", "4521")); // 9 digits: not a mobile number
   assert.ok(!messageVerifies("hello", "4521"));
 });
 

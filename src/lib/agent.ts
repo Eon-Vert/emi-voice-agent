@@ -7,11 +7,13 @@ export const LENDER = "Lumen Finance"; // fictional lender
 export const AGENT_NAME = "Lebron James";
 
 // Identity is checked by CODE, not by the AI: loan details only enter the prompt after this returns true.
-// A message counts only if it has exactly one 4+ digit number (blocks "1111 2222 3333 ..." guessing),
-// and that number ends with the phone's last 4 ("4521" or the full "98765 44521" both pass).
+// A message counts only if it has exactly one 4+ digit number, and that number is either the last 4 digits
+// or a full Indian mobile number (10 digits, optionally 0 or 91 in front) ending in them.
+// Anything else is a wrong attempt: "1111 2222 4521" (12 digits, S15) must not pass just because it ends right.
+const ANSWER = /^(?:\d{4}|(?:0|91)?[6-9]\d{9})$/;
 export function messageVerifies(text: string, phoneLast4: string): boolean {
   const numbers = spokenToDigits(text).replace(/(\d)[\s-]+(?=\d)/g, "$1").match(/\d{4,}/g) ?? [];
-  return numbers.length === 1 && numbers[0].length <= 12 && numbers[0].endsWith(phoneLast4);
+  return numbers.length === 1 && ANSWER.test(numbers[0]) && numbers[0].endsWith(phoneLast4);
 }
 
 // Spoken digits → numerals, since STT often writes "saat saat aath aath" / "सात सात आठ आठ" / "seven seven".

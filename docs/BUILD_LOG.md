@@ -1211,7 +1211,7 @@ Interview talking point (one sentence):
 
 ## Step 7.1: Judge vs human agreement as a number
 
-- Claude labelled all 75 conversations (docs/HUMAN_LABELS.md, eval/labels-claude.json). Judge alone agrees 48/75, code checks + judge 52/75. Not human labels until Sevin checks them.
+- Claude drafted labels for all 75 conversations (docs/HUMAN_LABELS.md, eval/labels.json); Sevin reviewed every one and flipped S15 to FAIL. Judge alone agrees with the human labels 47/75 (63%), code checks + judge 53/75 (71%).
 - Renamed CASE_STUDY.md/.pdf to case_study_Aria.md/.pdf. A separate case study for Skit.ai comes next.
 
 ## Step 7.2: Latency P50/P90 per step
@@ -1262,3 +1262,10 @@ First 14 voice turns (before the fix): caller waited P50 5.3 s, P90 9.1 s. LLM P
 - Tests: 31 pass (comma cases, weekday in prompt, STT retry with a faked Whisper).
 - Rerun of the 25 audio scenarios: wrong weekdays 15/25 → 0/29, S14 locks, S24 switches to Hindi. Groq ran out of daily tokens mid-run, so the judge regrade waits for the reset.
 - `ARCH=cascaded npm run s2s` runs one side only.
+- Decision: stay cascaded, no hybrid for now (DECISIONS #44, with the conditions to revisit).
+
+## Step 7.8: S15 identity fix (from Sevin's label review)
+
+- Bug: "1111 2222 4521" passed the identity check. Digit groups joined into one 12-digit number that ended in 4521.
+- Fix: the answer must be exactly 4 digits, or a full mobile number (10 digits starting 6-9, optionally 0 or 91 in front) ending in them. Anything else counts as a wrong attempt.
+- Tests: 31 pass (12-digit guess rejected and counted; "+91 98765 44521" and "098765 44521" still pass; 9 digits rejected).

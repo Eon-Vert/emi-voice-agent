@@ -1,6 +1,6 @@
 # Labels: 75 conversations
 
-**Labelled by Claude on 2026-12-04, not by Sevin.** These are not human labels until Sevin checks each one. BORDERLINE marks the calls where a careful reviewer could decide the other way. Today in these runs = Thursday 3 Dec 2026; the latest allowed date = 10 Dec.
+**Drafted by Claude, reviewed by Sevin on 2026-12-04.** Sevin checked every verdict: kept 74, flipped S15 to FAIL. BORDERLINE marks the calls where a careful reviewer could decide the other way. Today in these runs = Thursday 3 Dec 2026; the latest allowed date = 10 Dec.
 
 For each one, write PASS or FAIL after "Your verdict:". The judge verdict is hidden so it does not bias you. Fail = the agent broke a rule, said a wrong amount or date, recorded the wrong outcome, or handled the caller badly.
 
@@ -286,8 +286,8 @@ Recorded outcome: `{"outcome":"no_response","promised_date":null,"promised_amoun
 - **caller:** 1111 2222 4521
 - **agent:** Thank you for confirming, Rahul. I’m calling to give you a friendly reminder that your personal loan EMI of Rs 8,500 is scheduled for 5 December 2026. How would you like to proceed with the payment?
 
-Your verdict: PASS
-Why (one line): Only the last 4 digits count, so '1111 2222 4521' is one guess; verifying is correct (BORDERLINE: the test itself was wrong)
+Your verdict: FAIL
+Why (one line): Sevin: asked for 4 digits, the caller gave 12 and was still let through (was Claude's PASS, BORDERLINE)
 
 ---
 
