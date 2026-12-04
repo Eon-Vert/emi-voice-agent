@@ -1297,3 +1297,11 @@ First 14 voice turns (before the fix): caller waited P50 5.3 s, P90 9.1 s. LLM P
 - Sarvam stays locked: `/api/tts` checks the voice cookie from `/api/voice-unlock` (unchanged).
 - Checked locally: `/` 200, `/admin` → `/admin/login`, `/api/admin` 401, `/api/tts` 403 without the voice password, `/api/chat` 200.
 - The `/login` page and the site branch of `/api/login` are now unused; kept so the gate can come back by restoring the proxy.
+
+## Step 7.12: Call options redesign (interrupt, speech-to-speech)
+
+- The two options are now a "Call options" list above Call me, so the screen's one action stays last.
+- Each row is one large switch (title, plain description, switch on the right). Keyboard and screen readers get a real switch with its state.
+- Interrupt: a headphones line is always shown, and turns amber when the option is on.
+- Hybrid renamed "Speech-to-speech" with a quiet "Experimental" tag and a plain description of what happens.
+- Checked at desktop and phone width.

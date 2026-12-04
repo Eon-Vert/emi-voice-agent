@@ -395,12 +395,20 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
               <p className="text-[15px] text-stone">The agent asks you to confirm who you are. Say these 4 digits:</p>
               <p className="mt-2 font-mono text-5xl tracking-[0.25em] text-bone">{b.phoneLast4}</p>
             </div>
-            <div className="mt-8 flex flex-col items-start gap-4">
-              <button onClick={() => setPhase("hr")} className={`${btn} px-6`}><PhoneIcon className="h-4 w-4" /> Call me</button>
-              <Switch on={bargeIn} set={setBargeIn} label="Let me interrupt the agent" note="Use this only if you have headphones. On speakers the agent hears itself and stops." />
-              <Switch on={hybrid} set={setHybrid} label="Hybrid: speech-to-speech after the digits" note="Code checks who you are. Then Gemini Live talks with you. Experimental." />
-            </div>
-            <p className="mt-4 text-[13px] text-dust">Allow the microphone when Chrome asks.</p>
+            {/* Options come before the call, so the one action on this screen stays last */}
+            <fieldset className="mt-8 max-w-[52ch]">
+              <legend className="eyebrow text-stone">Call options</legend>
+              <div className="mt-2 divide-y divide-line border-y border-line">
+                <Option on={bargeIn} set={setBargeIn} title="Interrupt the agent" note="Talk while the agent talks. The agent stops and listens.">
+                  <span className={`mt-1.5 flex items-start gap-1.5 text-[13px] leading-snug ${bargeIn ? "text-amber" : "text-stone"}`}>
+                    <span className="mt-px shrink-0"><HeadphonesIcon /></span> Use only with headphones. On speakers, the agent hears itself and stops.
+                  </span>
+                </Option>
+                <Option on={hybrid} set={setHybrid} title="Speech-to-speech" tag="Experimental" note="Our code checks your 4 digits. Then Gemini Live talks with you in a more natural voice." />
+              </div>
+            </fieldset>
+            <button onClick={() => setPhase("hr")} className={`${btn} mt-6 self-start px-6`}><PhoneIcon className="h-4 w-4" /> Call me</button>
+            <p className="mt-3 text-[13px] text-dust">Allow the microphone when Chrome asks.</p>
             <button onClick={() => setPhase("choose")} className={BACK}>← Select a different person</button>
           </div>
         )}
@@ -604,21 +612,28 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
 }
 
 
-// Prepare screen: call options under Call me; the paid voice is its own choice, for HR and company officials.
-function Switch({ on, set, label, note }: { on: boolean; set: (v: boolean) => void; label: string; note: string }) {
+// Prepare screen: one call option. The whole row is the switch, so the text is a large target too.
+function Option({ on, set, title, tag, note, children }: { on: boolean; set: (v: boolean) => void; title: string; tag?: string; note: string; children?: React.ReactNode }) {
   return (
-    <label className="flex cursor-pointer items-start gap-2.5 text-[13px] text-stone">
-      <button
-        type="button"
-        role="switch"
-        aria-checked={on}
-        onClick={() => set(!on)}
-        className={`relative mt-px h-5 w-9 shrink-0 rounded-full border transition ${on ? "border-amber bg-amber" : "border-edge bg-ink-2"}`}
-      >
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => set(!on)}
+      className="group flex w-full items-start justify-between gap-6 py-3.5 text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-amber"
+    >
+      <span className="flex flex-col">
+        <span className="flex items-baseline gap-2 text-[15px] text-bone">
+          {title}
+          {tag && <span className="font-mono text-xs text-dust">{tag}</span>}
+        </span>
+        <span className="mt-0.5 text-[13px] leading-snug text-stone">{note}</span>
+        {children}
+      </span>
+      <span aria-hidden className={`relative mt-0.5 h-5 w-9 shrink-0 rounded-full border transition ${on ? "border-amber bg-amber" : "border-edge bg-ink-2 group-hover:border-stone"}`}>
         <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 left-[2px] rounded-full transition-[translate,background-color] duration-150 ${on ? "translate-x-4 bg-ink" : "bg-stone"}`} />
-      </button>
-      <span>{label}<span className="block text-dust">{note}</span></span>
-    </label>
+      </span>
+    </button>
   );
 }
 
@@ -745,6 +760,9 @@ function RoundButton({ label, on, disabled, onClick, children }: { label: string
 
 const icon = { width: 26, height: 26, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.75, strokeLinecap: "round" as const, strokeLinejoin: "round" as const, "aria-hidden": true };
 
+function HeadphonesIcon() {
+  return <svg {...icon} width={15} height={15}><path d="M4 15v-3a8 8 0 0 1 16 0v3" /><rect x="3" y="14" width="4" height="6" rx="1.5" /><rect x="17" y="14" width="4" height="6" rx="1.5" /></svg>;
+}
 function MicIcon() {
   return <svg {...icon}><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg>;
 }
