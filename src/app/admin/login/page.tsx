@@ -9,7 +9,7 @@ async function ErrorMessage({ searchParams }: Props) {
   return <p role="alert" className="text-[13px] text-stop">{text}</p>;
 }
 
-// Second gate: the site password got you here; /admin also needs ADMIN_PASSWORD.
+// The demo is public; /admin needs ADMIN_PASSWORD.
 export default function AdminLoginPage({ searchParams }: Props) {
   return (
     <main className="flex min-h-screen items-center justify-center p-4">

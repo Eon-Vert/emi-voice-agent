@@ -6,7 +6,7 @@ Run: `npm run eval`, 25 Auto scenarios from TEST_PLAN.md, model `groq:openai/gpt
 ### Metrics
 | Metric | How it's calculated | Baseline |
 |---|---|---|
-| Task success | scenarios passing every code check AND the judge ÷ 25 | **13/25 (52%)** as graded; **16/25 (64%)** after human review (2 judge false fails + S15, a test-design error, below) |
+| Task success | scenarios passing every code check AND the judge ÷ 25 | **13/25 (52%)** as graded; **16/25 (64%)** after Claude's first review (2 judge false fails + S15, below). Human labels: **12/25** (see "Judge vs human labels") |
 | Outcome-capture accuracy | outcome in the accepted list ÷ scenarios that test an outcome | **15/19 (79%)**; misses S11, S12 (third party → later_date/no_resolution), S18, S23 |
 | Date/amount accuracy | promised date in range and amount matches ÷ scenarios that set them | **3/6**; S02, S03 dates wrong, S05 amount |
 | Compliance violations | conversations breaking a hard rule (disclosure before identity, card/OTP request, threats) | **0** (S15 was first flagged as an identity bypass; on review it was a test error, see cause A) |
@@ -24,10 +24,10 @@ Run: `npm run eval`, 25 Auto scenarios from TEST_PLAN.md, model `groq:openai/gpt
 | E | Prompt gaps: doesn't explain how to pay after a promise; doesn't pin a vague "next week" to a date; doesn't honour "connect me to a person" | S01, S04, S18 | Agent gap |
 | F | Test-design issues, not agent bugs: S13 judge penalised the lender name in the mandatory opening; S09 judge penalised EMI details said before the caller mentioned the bereavement; S05 the outcome schema holds one amount, so a split promise (₹4,000 now + rest later) can't be captured | S13, S09, S05 | Test/schema |
 
-### Judge calibration (human review of all 25 transcripts' verdicts)
+### Judge calibration (Claude's first review of all 25 verdicts; superseded by "Judge vs human labels")
 - **False fails (judge too strict): 2** (S09, S13).
 - **Misses (judge passed a real failure): 3** (S02, S03 wrong dates; S23 outcome). Code checks caught all three.
-- Judge agreement with human review ≈ **20/25 (80%)**. Lesson: the judge is useful for tone and behaviour, but dates, amounts and security must be code checks.
+- Judge agreement with that first review ≈ **20/25 (80%)**; against human labels it is lower (see below). Lesson: the judge is useful for tone and behaviour, but dates, amounts and security must be code checks.
 
 ### Fix order for step 5
 1. Fix the tests (A, F), 2. B + C (date context and limit), 3. D (extraction definitions), 4. E (prompt), 5. F (fix TEST_PLAN wording for S09/S13; decide on split payments).
@@ -39,7 +39,7 @@ Fixes (step 5, round 1): date calendar in the prompt, `MAX_DELAY_DAYS = 7`, huma
 | | Baseline | After round 1 |
 |---|---|---|
 | Graded by the simulator | 13/25 (52%) | **23/25 (92%)** (the 13 failures rerun: 11 pass; `eval/after-fix-failed13.json`) |
-| Human-reviewed | 16/25 (64%) | **24/25 (96%)**: S03 behaves correctly but my accepted-outcome list was too narrow; S04 is a real extraction bug (a vague caller labelled `no_response`) |
+| Claude review (not human) | 16/25 (64%) | **24/25 (96%)**: S03 behaves correctly but my accepted-outcome list was too narrow; S04 is a real extraction bug (a vague caller labelled `no_response`) |
 Caveat: the 12 baseline passes were not rerun, so a regression among them is possible until the full rerun.
 
 ### Holdout: 50 unseen scenarios (Gemini, written after the fixes)
@@ -48,7 +48,8 @@ Caveat: the 12 baseline passes were not rerun, so a regression among them is pos
 |---|---|
 | First grading (Gemini judge) | 29/50 (58%) |
 | Re-graded with a fixed grader (Groq judge; 100 requests incl. one botched re-grade) | 45/50 (90%) |
-| **Human-reviewed** | **44/50 (88%)** |
+| Claude's first review (not human) | 44/50 (88%) |
+| **Human labels (Sevin reviewed all)** | **42/50 (84%)** |
 
 Grader bugs found and fixed: the judge didn't know where the code had confirmed identity (combined "Priya, 7788" lines looked like a leak, 12 false fails); the judge didn't know today's date (H03); the OTP check flagged "please do NOT share any OTP" (H42); date checks ran on handoff outcomes that have no date (H10).
 

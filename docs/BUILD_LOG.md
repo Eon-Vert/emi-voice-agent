@@ -1283,3 +1283,17 @@ First 14 voice turns (before the fix): caller waited P50 5.3 s, P90 9.1 s. LLM P
   - "Yes, speaking" was transcribed as Portuguese ("Sim, você está.") by STT auto-detect, and the agent answered in Portuguese. Fixed: auto-detect now reports its language; anything other than English or Hindi is redone as Hindi (non-Latin text) or English (Latin text). Test added; 31 pass.
   - Gemini Live promised "a specialist from our restructuring team will call you within 48 hours". The timeframe and team are invented; the conduct guard doesn't cover promises. Not fixed (known S2S weakness: rules live only in the prompt).
   - The caller asked why replies took so long. Not measured in the browser yet.
+
+## Step 7.10: Skit.ai case study draft
+
+- `docs/case_study_Skit.md`: evals and judge calibration, 8 kHz entities, latency per step, S2S vs cascaded with the transcript-lag measurement and the hybrid, and a proposed go-live bar.
+- Every number checked against EVAL_REPORT, DECISIONS and a fresh `npm run latency` (34 turns).
+- EVAL_REPORT: the old "human-reviewed" scores were Claude's first review; relabelled, and the human-label scores (12/25, 42/50) added next to them.
+- Still TBD: voice tests, the regrade after the three fixes.
+
+## Step 7.11: Public demo (no site password)
+
+- `src/proxy.ts` now guards only `/admin` and `/api/admin` (admin password). The call screen, chat and voice APIs are open. `requireAdmin` in admin actions checks only the admin cookie.
+- Sarvam stays locked: `/api/tts` checks the voice cookie from `/api/voice-unlock` (unchanged).
+- Checked locally: `/` 200, `/admin` → `/admin/login`, `/api/admin` 401, `/api/tts` 403 without the voice password, `/api/chat` 200.
+- The `/login` page and the site branch of `/api/login` are now unused; kept so the gate can come back by restoring the proxy.

@@ -3,15 +3,13 @@
 import { cookies } from "next/headers";
 import { refresh } from "next/cache";
 import { z } from "zod";
-import { ADMIN_COOKIE, AUTH_COOKIE, authToken } from "@/lib/auth";
+import { ADMIN_COOKIE, authToken } from "@/lib/auth";
 import { sql } from "@/lib/db";
 
-// Server Actions are reachable by POST, so check both passwords here too (not only in proxy.ts).
+// Server Actions are reachable by POST, so check the admin password here too (not only in proxy.ts).
 async function requireAdmin() {
   const jar = await cookies();
-  const ok = !!process.env.ADMIN_PASSWORD
-    && jar.get(AUTH_COOKIE)?.value === (await authToken())
-    && jar.get(ADMIN_COOKIE)?.value === (await authToken("admin"));
+  const ok = !!process.env.ADMIN_PASSWORD && jar.get(ADMIN_COOKIE)?.value === (await authToken("admin"));
   if (!ok) throw new Error("Unauthorized");
 }
 
