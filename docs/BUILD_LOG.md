@@ -1269,3 +1269,17 @@ First 14 voice turns (before the fix): caller waited P50 5.3 s, P90 9.1 s. LLM P
 - Bug: "1111 2222 4521" passed the identity check. Digit groups joined into one 12-digit number that ended in 4521.
 - Fix: the answer must be exactly 4 digits, or a full mobile number (10 digits starting 6-9, optionally 0 or 91 in front) ending in them. Anything else counts as a wrong attempt.
 - Tests: 31 pass (12-digit guess rejected and counted; "+91 98765 44521" and "098765 44521" still pass; 9 digits rejected).
+
+## Step 7.9: Hybrid mode as an option (cascaded identity check, then Gemini Live)
+
+- New switch on the call setup screen: "Hybrid: speech-to-speech after the digits". Off by default.
+- The barge-in switch now says: "Use this only if you have headphones. On speakers the agent hears itself and stops."
+- `/api/live-token`: checks the signed history is verified (not locked, not ended for abuse), then mints a one-use Gemini Live token with the prompt locked in. The API key never reaches the browser; the browser's own prompt is ignored (tested).
+- `src/lib/voice/live.ts`: mic → 16 kHz PCM up, 24 kHz reply down. Guards in code: a second abusive caller line ends the call with the fixed line before the reply plays; each reply is held 250 ms so a threat, waiver or upsell is cut before it is heard and the fixed safe line is said instead.
+- `/api/live-turn`: saves each live exchange (only with the grant from the token route, capped at the turn limit), so the outcome covers the whole call.
+- Checked locally: no token before the digits (403), forged history refused (400), turn without grant refused (403), outcome includes live turns.
+- First real call (Sevin, b1): identity by code, then 7 Gemini Live turns, ended on "Goodbye"; outcome no_resolution, correct.
+- Found in that call:
+  - "Yes, speaking" was transcribed as Portuguese ("Sim, você está.") by STT auto-detect, and the agent answered in Portuguese. Fixed: auto-detect now reports its language; anything other than English or Hindi is redone as Hindi (non-Latin text) or English (Latin text). Test added; 31 pass.
+  - Gemini Live promised "a specialist from our restructuring team will call you within 48 hours". The timeframe and team are invented; the conduct guard doesn't cover promises. Not fixed (known S2S weakness: rules live only in the prompt).
+  - The caller asked why replies took so long. Not measured in the browser yet.

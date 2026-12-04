@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { createListener, type HeardTurn } from "@/lib/voice/listen";
 import { browserTTS } from "@/lib/tts/browser";
 import { sarvamTTS } from "@/lib/tts/sarvam";
+import { startLive } from "@/lib/voice/live";
+import { abuseEnd, currentLanguage, safeReply } from "@/lib/agent";
+import { isAbusive } from "@/lib/conduct";
+import type { Borrower } from "@/lib/borrowers";
 import { Badge, btn, btnGhost, label, outcomeTone } from "./ui";
 
 type Msg = { role: "user" | "assistant"; text: string };
@@ -20,6 +24,11 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
   const [error, setError] = useState("");
   const [voice, setVoice] = useState<"off" | "listening" | "thinking" | "speaking">("off");
   const [bargeIn, setBargeIn] = useState(false);
+  const [hybrid, setHybrid] = useState(false); // after identity is verified, continue on Gemini Live (speech-to-speech)
+  const [live, setLive] = useState(false); // the call is on Gemini Live now
+  const liveRef = useRef<Awaited<ReturnType<typeof startLive>> | null>(null);
+  const liveMutedRef = useRef(false);
+  const verifiedRef = useRef(false);
   const [ttsVendor, setTtsVendor] = useState<"browser" | "sarvam">("browser"); // Sarvam spends paid credits, so off by default
   const [lastTimings, setLastTimings] = useState("");
   const [outcome, setOutcome] = useState<CallOutcome | null>(null);
@@ -45,6 +54,8 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
   // Voice loop: listen → /api/turn → show transcript + reply → listen again, until stopped.
   async function startVoice() {
     setError("");
+    if (liveRef.current) { liveMutedRef.current = false; liveRef.current.mute(false); setVoice("listening"); return; }
+    if (hybrid && verifiedRef.current) return goLive();
     const tts = ttsVendor === "sarvam" ? sarvamTTS() : browserTTS();
     let listener: Awaited<ReturnType<typeof createListener>>;
     try {
@@ -58,6 +69,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
     const stop = new AbortController();
     stopRef.current = stop;
     stop.signal.addEventListener("abort", () => tts.stop());
+    let switchToLive = false;
     try {
       // Say the agent's latest line first (e.g. the greeting from Start call), then take turns.
       // Barge-in on: the mic listens while the agent talks, and your voice stops its voice.
@@ -82,6 +94,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
         form.append("history", JSON.stringify(historyRef.current));
         if (conversationIdRef.current) form.append("conversationId", conversationIdRef.current);
         if (sigRef.current) form.append("sig", sigRef.current);
+        // eslint-disable-next-line react-hooks/purity -- the voice loop runs after a click, never during render
         const t0 = performance.now();
         const res = await fetch("/api/turn", { method: "POST", body: form });
         const data = await res.json();
@@ -89,6 +102,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
         if (!data.transcript) continue; // silence/noise: listen again
         if (data.conversationId) conversationIdRef.current = data.conversationId;
         sigRef.current = data.sig;
+        // eslint-disable-next-line react-hooks/purity -- same as above
         const total = Math.round(performance.now() - t0);
         const net = total - data.timings.sttMs - data.timings.llmMs;
         const hops = `silence wait ${heard.vadWaitMs} ms · network ${net} ms · STT ${data.timings.sttMs} ms · LLM ${data.timings.llmMs} ms`;
@@ -97,6 +111,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
         historyRef.current = next; // the next turn must see this one even before React re-renders
         setHistory(next);
         setStatus({ verified: data.verified, locked: data.locked, ended: !!data.ended });
+        verifiedRef.current = data.verified;
         if (stop.signal.aborted) break;
         const { startMs } = await speak(data.reply);
         const felt = heard.vadWaitMs + total + startMs; // from when you stopped talking to the first sound
@@ -105,6 +120,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
         fetch("/api/latency", { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ conversationId: conversationIdRef.current, vadMs: Math.round(heard.vadWaitMs), netMs: Math.max(0, net), ttsMs: startMs, feltMs: Math.round(felt), ttsVendor }) }).catch(() => {});
         if (data.locked || data.ended) break;
+        if (hybrid && data.verified) { switchToLive = true; break; } // identity confirmed by code: the rest of the call is speech-to-speech
       }
     } catch (e) {
       setError(String((e as Error).message));
@@ -113,10 +129,54 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
       stopRef.current = null;
       setVoice("off");
     }
+    if (switchToLive) goLive();
+  }
+
+  // Hybrid: the server checks the signed history is verified, then gives a one-use Gemini Live token with the prompt locked in.
+  async function goLive() {
+    setVoice("thinking");
+    try {
+      const res = await fetch("/api/live-token", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ borrowerId, history: historyRef.current, sig: sigRef.current, conversationId: conversationIdRef.current }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Speech-to-speech did not start");
+      const who = { ...b, language: currentLanguage(historyRef.current, b.language as Borrower["language"]) } as Borrower;
+      const save = (user: string, reply: string, decision: string) =>
+        fetch("/api/live-turn", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ conversationId: conversationIdRef.current, borrowerId, user, reply, decision, grant: data.grant }) }).catch(() => {});
+      liveMutedRef.current = false;
+      liveRef.current = await startLive(
+        { token: data.token, model: data.model, bargeIn, priorAbuses: historyRef.current.filter((m) => m.role === "user" && isAbusive(m.text)).length, safeLine: safeReply(who), abuseEndLine: abuseEnd(who) },
+        {
+          onState: (s) => setVoice(liveMutedRef.current ? "off" : s),
+          onTurn: (user, agent, decision) => {
+            const next: Msg[] = [...historyRef.current, ...(user ? [{ role: "user" as const, text: user }] : []), { role: "assistant", text: agent }];
+            historyRef.current = next;
+            setHistory(next);
+            save(user, agent, decision);
+          },
+          onEnd: (reason, message) => {
+            liveRef.current = null;
+            setVoice("off");
+            if (reason === "error") setError(message ?? "Speech-to-speech stopped.");
+            else setStatus((s) => ({ ...s, ended: true }));
+          },
+        },
+      );
+      setLive(true);
+      setLastTimings("Speech-to-speech (Gemini Live). Replies are held 250 ms so the code guards read them first.");
+    } catch (e) {
+      setVoice("off");
+      setError(String((e as Error).message));
+    }
   }
 
   function stopVoice() {
     stopRef.current?.abort();
+    if (liveRef.current) { liveMutedRef.current = true; liveRef.current.mute(true); setVoice("off"); } // keeps the live session
   }
 
   async function send(next: Msg[]) {
@@ -136,6 +196,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
       historyRef.current = withReply; // a voice loop started right after must see the greeting
       setHistory(withReply);
       setStatus({ verified: data.verified, locked: data.locked, ended: !!data.ended });
+      verifiedRef.current = data.verified;
       if (!next.length) setPolicy(data.policy ?? null);
       return true;
     } catch (e) {
@@ -217,6 +278,10 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
 
   function resetCall() {
     stopRef.current?.abort();
+    liveRef.current?.stop();
+    liveRef.current = null;
+    setLive(false);
+    verifiedRef.current = false;
     setHistory([]);
     historyRef.current = [];
     setOutcome(null);
@@ -257,6 +322,8 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
 
   function hangUp() {
     stopVoice();
+    liveRef.current?.stop();
+    liveRef.current = null;
     if (history.length > 1) endCall();
     else { setPhase("prepare"); resetCall(); }
   }
@@ -328,9 +395,10 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
               <p className="text-[15px] text-stone">The agent asks you to confirm who you are. Say these 4 digits:</p>
               <p className="mt-2 font-mono text-5xl tracking-[0.25em] text-bone">{b.phoneLast4}</p>
             </div>
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
+            <div className="mt-8 flex flex-col items-start gap-4">
               <button onClick={() => setPhase("hr")} className={`${btn} px-6`}><PhoneIcon className="h-4 w-4" /> Call me</button>
-              <InterruptSwitch bargeIn={bargeIn} setBargeIn={setBargeIn} />
+              <Switch on={bargeIn} set={setBargeIn} label="Let me interrupt the agent" note="Use this only if you have headphones. On speakers the agent hears itself and stops." />
+              <Switch on={hybrid} set={setHybrid} label="Hybrid: speech-to-speech after the digits" note="Code checks who you are. Then Gemini Live talks with you. Experimental." />
             </div>
             <p className="mt-4 text-[13px] text-dust">Allow the microphone when Chrome asks.</p>
             <button onClick={() => setPhase("choose")} className={BACK}>← Select a different person</button>
@@ -452,7 +520,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
                     <p className="text-[26px] leading-tight">{lender}</p>
                     <p className="mt-1 font-mono text-[13px] tabular-nums text-stone">{busy && history.length < 1 ? "calling…" : timer}</p>
                   </div>
-                  <div className="mt-3 flex justify-center"><Badge tone={identity.c}>{identity.t}</Badge></div>
+                  <div className="mt-3 flex justify-center gap-2"><Badge tone={identity.c}>{identity.t}</Badge>{live && <Badge tone="gray">Gemini Live</Badge>}</div>
 
                   {!(keypad && voice === "off" && !busy) && <Level state={busy ? "thinking" : voice} />}
                   <p className="mt-3 text-center eyebrow" aria-live="polite">{stateText}</p>
@@ -480,7 +548,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
                       onClick={() => { if (voice === "off") { setKeypad(false); startVoice(); } else stopVoice(); }}
                     >{voice === "off" ? <MicIcon /> : <MicOffIcon />}</RoundButton>
                     <CallAction label="End" color="bg-hangup" onClick={hangUp} disabled={busy && history.length < 2}><PhoneIcon className="h-7 w-7 rotate-[135deg]" /></CallAction>
-                    <RoundButton label="Keypad" on={keypad} disabled={false} onClick={() => { if (voice !== "off") stopVoice(); setKeypad((k) => !k); }}><KeypadIcon /></RoundButton>
+                    <RoundButton label="Keypad" on={keypad} disabled={live} onClick={() => { if (voice !== "off") stopVoice(); setKeypad((k) => !k); }}><KeypadIcon /></RoundButton>
                   </div>
                 </div>
               )}
@@ -536,20 +604,20 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
 }
 
 
-// Prepare screen: the interrupt switch sits next to Call me; the paid voice is its own choice, for HR and company officials.
-function InterruptSwitch({ bargeIn, setBargeIn }: { bargeIn: boolean; setBargeIn: (v: boolean) => void }) {
+// Prepare screen: call options under Call me; the paid voice is its own choice, for HR and company officials.
+function Switch({ on, set, label, note }: { on: boolean; set: (v: boolean) => void; label: string; note: string }) {
   return (
-    <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-stone">
+    <label className="flex cursor-pointer items-start gap-2.5 text-[13px] text-stone">
       <button
         type="button"
         role="switch"
-        aria-checked={bargeIn}
-        onClick={() => setBargeIn(!bargeIn)}
-        className={`relative h-5 w-9 shrink-0 rounded-full border transition ${bargeIn ? "border-amber bg-amber" : "border-edge bg-ink-2"}`}
+        aria-checked={on}
+        onClick={() => set(!on)}
+        className={`relative mt-px h-5 w-9 shrink-0 rounded-full border transition ${on ? "border-amber bg-amber" : "border-edge bg-ink-2"}`}
       >
-        <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 left-[2px] rounded-full transition-[translate,background-color] duration-150 ${bargeIn ? "translate-x-4 bg-ink" : "bg-stone"}`} />
+        <span className={`absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 left-[2px] rounded-full transition-[translate,background-color] duration-150 ${on ? "translate-x-4 bg-ink" : "bg-stone"}`} />
       </button>
-      Let me interrupt the agent <span className="text-dust">(use headphones)</span>
+      <span>{label}<span className="block text-dust">{note}</span></span>
     </label>
   );
 }

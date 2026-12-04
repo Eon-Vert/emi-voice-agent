@@ -19,21 +19,25 @@ test("cleanTranscript blanks punctuation-only noise, keeps Hindi", () => {
   assert.equal(cleanTranscript(" हाँ, मैं प्रिया हूँ "), "हाँ, मैं प्रिया हूँ");
 });
 
-test("groqSTT redoes a wrong-script auto-detect as Hindi, once", async () => {
+test("groqSTT redoes a wrong-language auto-detect as Hindi or English, once", async () => {
   await import("./alias.mjs"); // groq.ts uses extensionless imports
   const { groqSTT } = await import("../src/lib/stt/groq.ts");
   const realFetch = globalThis.fetch, key = process.env.GROQ_API_KEY;
   const sent = [];
-  const reply = { "": "ਹਾਂ ਜੀ", hi: "हाँ जी" }; // auto-detect answers in Punjabi script
-  globalThis.fetch = async (_, { body }) => { const l = body.get("language") ?? ""; sent.push(l); return new Response(JSON.stringify({ text: reply[l] ?? "Yes." })); };
+  let auto = { text: "ਹਾਂ ਜੀ", language: "Punjabi" };
+  const pinned = { hi: "हाँ जी", en: "Yes, speaking." };
+  globalThis.fetch = async (_, { body }) => { const l = body.get("language") ?? ""; sent.push(l); return new Response(JSON.stringify(l ? { text: pinned[l] } : auto)); };
   process.env.GROQ_API_KEY = "test";
+  const stt = groqSTT();
+  const run = async () => { sent.length = 0; return stt.transcribe(new Blob(["x"])); };
   try {
-    const stt = groqSTT();
-    assert.equal(await stt.transcribe(new Blob(["x"])), "हाँ जी");
+    assert.equal(await run(), "हाँ जी"); // other script: redo as Hindi
     assert.deepEqual(sent, ["", "hi"]);
-    reply[""] = "Yes, 4521.";
-    sent.length = 0;
-    assert.equal(await stt.transcribe(new Blob(["x"])), "Yes, 4521."); // Latin: no second call
+    auto = { text: "Sim, você está.", language: "Portuguese" }; // Latin letters, wrong language (live call): redo as English
+    assert.equal(await run(), "Yes, speaking.");
+    assert.deepEqual(sent, ["", "en"]);
+    auto = { text: "Yes, 4521.", language: "English" };
+    assert.equal(await run(), "Yes, 4521."); // expected language: no second call
     assert.deepEqual(sent, [""]);
   } finally { globalThis.fetch = realFetch; process.env.GROQ_API_KEY = key; if (key === undefined) delete process.env.GROQ_API_KEY; }
 });
