@@ -1,4 +1,4 @@
-import { abuseEnd, abuseWarning, buildSystemPrompt, manipulationRefusal, safeReply, identityQuestion, leaksLoanInfo, currentLanguage, lockedReply, openingLine, verificationState, wrongDigitsReply } from "@/lib/agent";
+import { abuseEnd, abuseWarning, buildSystemPrompt, manipulationRefusal, safeReply, saysGoodbye, identityQuestion, leaksLoanInfo, currentLanguage, lockedReply, openingLine, verificationState, wrongDigitsReply } from "@/lib/agent";
 import type { Borrower } from "@/lib/borrowers";
 import { breaksConduct, isAbusive, isManipulation } from "@/lib/conduct";
 import { getLLM, type ChatMessage } from "@/lib/llm";
@@ -28,6 +28,7 @@ export type AgentResult = ReturnType<typeof verificationState> & {
   reply: string;
   decision: string; // which rule produced the reply: opening, locked, wrong_digits, abuse_*, manipulation, ai, leak_blocked, conduct_blocked
   ended?: boolean;
+  closing?: boolean; // the agent said goodbye: the page ends the call unless the caller goes on
   model?: string; // set only when the LLM was called
   llmMs?: number;
 };
@@ -54,7 +55,7 @@ export async function agentReply(profile: Borrower, messages: ChatMessage[]): Pr
   const ai = { ...state, model: llm.name, llmMs: Date.now() - t0 };
   if (!state.verified && leaksLoanInfo(reply)) return { reply: identityQuestion(borrower), ...ai, decision: "leak_blocked" };
   if (breaksConduct(reply)) return { reply: safeReply(borrower), ...ai, decision: "conduct_blocked" }; // never send a threat, waiver or upsell
-  return { reply, ...ai, decision: "ai" };
+  return { reply, ...ai, closing: saysGoodbye(reply), decision: "ai" };
 }
 
 // One searchable JSON line per turn in the Vercel logs (no transcript text: logs are kept outside our retention script).

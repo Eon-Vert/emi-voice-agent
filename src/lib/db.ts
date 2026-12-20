@@ -1,5 +1,5 @@
 import { neon } from "@neondatabase/serverless";
-import type { Borrower } from "@/lib/borrowers";
+import { withCurrentDueDate, type Borrower } from "@/lib/borrowers";
 import { callPolicy } from "@/lib/policy";
 
 export const sql = neon(process.env.DATABASE_URL!);
@@ -53,13 +53,14 @@ export async function tryCallPolicy(borrowerId: string) {
 
 // Borrower profiles live in the DB (editable on /admin); src/lib/borrowers.ts is only the seed.
 const BORROWER_COLUMNS = `id, name, phone_last4 AS "phoneLast4", to_char(date_of_birth, 'YYYY-MM-DD') AS "dateOfBirth", language,
-  loan_id AS "loanId", product, emi_amount AS "emiAmount", to_char(due_date, 'YYYY-MM-DD') AS "dueDate", days_overdue AS "daysOverdue", scenario`; // constant text, no user input
+  loan_id AS "loanId", product, emi_amount AS "emiAmount", days_overdue AS "daysOverdue", scenario`; // constant text, no user input
 
 export async function listBorrowers() {
-  return (await sql.query(`SELECT ${BORROWER_COLUMNS} FROM borrowers ORDER BY id`)) as Borrower[];
+  const rows = (await sql.query(`SELECT ${BORROWER_COLUMNS} FROM borrowers ORDER BY id`)) as Omit<Borrower, "dueDate">[];
+  return rows.map((b) => withCurrentDueDate(b));
 }
 
 export async function findBorrower(id: string) {
   const [b] = await sql.query(`SELECT ${BORROWER_COLUMNS} FROM borrowers WHERE id = $1`, [id]);
-  return b as Borrower | undefined;
+  return b ? withCurrentDueDate(b as Omit<Borrower, "dueDate">) : undefined;
 }

@@ -5,12 +5,13 @@
 //   agent:  each reply is held back 250 ms, so the transcript of a word arrives before that word is heard;
 //           a threat, waiver or upsell cuts the audio, and a fixed safe line is spoken instead.
 // shortcut: amounts and dates are spoken by the model from its prompt (no tool call yet), so the guard can't check them.
+import { saysGoodbye } from "@/lib/agent";
 import { breaksConduct, isAbusive } from "@/lib/conduct";
 import { browserTTS } from "@/lib/tts/browser";
 
 const HOLD_S = 0.25; // worst measured transcript lag behind audio was 242 ms
 const IN_RATE = 16_000, OUT_RATE = 24_000;
-const GOODBYE = /\b(goodbye|alvida)\b|अलविदा/i;
+export const CLOSING_GRACE_MS = 4_000; // after the agent's goodbye, the caller can still speak before the call ends
 
 export type LiveOptions = {
   token: string;
@@ -51,12 +52,14 @@ export async function startLive(o: LiveOptions, ev: LiveEvents) {
   let nextAt = 0, ready = false, stopped = false, ttsBusy = false;
   let inText = "", outText = "", muted = false, decision: "s2s" | "conduct_blocked" | "abuse_end" = "s2s";
   let abuses = o.priorAbuses, abuseCounted = false, ending = false, micOff = false;
+  let closing = false, closeTimer: ReturnType<typeof setTimeout> | undefined;
   const playing = () => nextAt > outCtx.currentTime - 0.3; // plus a short tail so the echo of the last word isn't sent
 
   const cut = () => { for (const s of sources) s.stop(); sources.clear(); nextAt = 0; };
   const close = () => {
     if (stopped) return;
     stopped = true;
+    clearTimeout(closeTimer);
     cut();
     tts.stop();
     mic.getTracks().forEach((t) => t.stop());
@@ -104,6 +107,8 @@ export async function startLive(o: LiveOptions, ev: LiveEvents) {
     if (!c || ending) return;
     if (c.inputTranscription?.text) {
       inText += c.inputTranscription.text;
+      closing = false; // the caller is still talking: keep the call open
+      clearTimeout(closeTimer);
       if (!abuseCounted && isAbusive(inText)) {
         abuseCounted = true;
         if (++abuses >= 2) { // second abusive line: code ends the call before the reply is heard
@@ -128,9 +133,16 @@ export async function startLive(o: LiveOptions, ev: LiveEvents) {
     if (c.turnComplete) {
       const agent = decision === "conduct_blocked" ? o.safeLine : outText.trim();
       if (agent) ev.onTurn(inText.trim(), agent, decision);
-      const bye = GOODBYE.test(outText) && decision === "s2s";
+      const bye = saysGoodbye(outText) && decision === "s2s";
       inText = ""; outText = ""; muted = false; decision = "s2s"; abuseCounted = false;
-      if (bye) { ending = true; whenQuiet(() => { close(); ev.onEnd("goodbye"); }); }
+      if (bye) {
+        closing = true;
+        whenQuiet(() => {
+          if (!closing || stopped) return;
+          clearTimeout(closeTimer);
+          closeTimer = setTimeout(() => { ending = true; close(); ev.onEnd("goodbye"); }, CLOSING_GRACE_MS);
+        });
+      }
     }
   };
   ws.onclose = (e) => { if (!stopped) { close(); ev.onEnd("error", e.reason || `Speech-to-speech closed (${e.code})`); } };

@@ -1305,3 +1305,42 @@ First 14 voice turns (before the fix): caller waited P50 5.3 s, P90 9.1 s. LLM P
 - Interrupt: a headphones line is always shown, and turns amber when the option is on.
 - Hybrid renamed "Speech-to-speech" with a quiet "Experimental" tag and a plain description of what happens.
 - Checked at desktop and phone width.
+
+## Step 8.1: CUX plan
+
+- `docs/cux/RESEARCH_PLAN.md`: 6 research questions (trust, breakdowns and repair, turn-taking, hard moments, clear next step, cascaded vs speech-to-speech), 3 methods (call log analysis, expert dialogue review, 5 moderated sessions), session guide with 5 tasks and a 5-item questionnaire, measures and synthesis method.
+- `docs/cux/SESSION_NOTES.md`: note sheet to copy for each participant.
+- Starting data: 43 saved calls (20 voice), 10 in-app ratings, average 3.1 / 5.
+- Changed the same day: no interviews. The plan is now a conversation design case study: desk research, audit, redesign, eval safety check, then 1–2 real testers. Session kit trimmed to 3 tasks.
+
+## Step 8.2: Desk research
+
+- `docs/cux/DESK_RESEARCH.md`: findings on repair, confirmation, turn-taking (about 200 ms between people; ours 2.4 s), heuristics, identity order in collection calls, trust in India (spam, AI voice, harassment) and hardship.
+- 10 design principles (P1–P10) that the audit will score against.
+- Bot teardown: no public collection bot calls exist (Skit.ai's demo is behind a form). Recorded as a finding.
+- Vendor claims are marked as vendor; two sources have no exact link.
+
+## Step 8.3: Conversation design audit
+
+- `docs/cux/AUDIT.md`: fixed lines, the prompt and the 26 saved calls with caller speech, scored against P1–P10. Met: P5 only; partly: P4, P8, P9.
+- High: no reason before the digits question (11 of 26 callers asked "who/what do you want"; 4 said scam), a celebrity agent name, long reminder turns (27 words P50) that sometimes end with no question, repair that repeats the same question.
+- Found: the "restructuring team within 48 hours" promise is in our prompt, so Gemini Live did not invent it. `case_study_Skit.md` §7 needs a correction.
+- Also found: the persona switches gender in Hindi; the abuse list misses Whisper spellings (#37).
+
+## Step 8.4: Four flow fixes from the design critique
+
+- **Due dates follow today.** The stored dates had passed (Rahul's "next EMI" was due 5 Dec). `withCurrentDueDate` now works out the date from `daysOverdue` (0 = due in 3 days), in IST. The admin form no longer has a due date field; the DB column stays but calls don't read it. The eval scripts use the same dates, so new runs are not word-for-word comparable with old ones.
+- **Vikram's brother.** The visitor plays "Vikram's brother", and the page neither shows nor receives the 4 digits. The role is keyed by borrower id in `borrowers.ts`.
+- **Sarvam voice is a call option.** The "Are you from HR?" screen is gone, so Call me rings at once. The password field shows only when the option is on and this browser has not unlocked it.
+- **The call ends after the agent's goodbye.** Code detects the goodbye (`saysGoodbye`; a reply with a question never counts). The caller can still go on: 4 s by voice, 8 s by text. In saved evals callers often still had something to say after "have a great day", so there is no hard cut. The same rule is in speech-to-speech.
+- A failed save of the result no longer repeats by itself; End tries again.
+- Checked on localhost: text calls as the brother and Rahul, and voice calls with generated speech and a stand-in for the agent's voice. Not checked: speech-to-speech, a correct Sarvam password, a real microphone.
+- Found here, fixed in step 8.5: digits said one at a time were not accepted.
+
+## Step 8.5: Digits said one at a time
+
+- **Problem.** Speech-to-text can write digits said one by one as "4, 5, 2, 1". The identity check saw no 4-digit number, so it neither verified the caller nor counted a failed attempt, and the agent kept asking. Its own retry line asks for "one digit at a time".
+- **Fix.** `spokenToDigits` in `agent.ts` joins single digits separated by commas, dots, dashes or spaces. Only single digits join, so "1111, 2222, 4521" is still rejected as several guesses.
+- **Security.** Wrong digits said this way now count as failed attempts, so three of them lock the call. Before, they were not counted.
+- Checked: 34 unit tests pass. Old and new checks agree on all 238 saved eval calls (211 different caller lines). Three generated clips through Whisper came back as "Four, five, two, one." and "It's 4 5 2 1.", which already worked; the comma form is covered by the unit test.
+- Not checked: a real microphone, or a pause long enough to split the digits into separate turns ("4, 5" then "2, 1"). Split digits are still not joined.

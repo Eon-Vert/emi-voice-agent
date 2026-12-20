@@ -42,4 +42,3 @@ const LABELS: Record<string, string> = {
 export const label = (o: string) => LABELS[o] ?? o.replaceAll("_", " ");
 
 export const btn = "inline-flex items-center justify-center gap-2 rounded-full bg-bone px-4 py-2 text-sm font-medium text-ink transition hover:bg-white disabled:opacity-40";
-export const btnGhost = "inline-flex items-center justify-center gap-2 rounded-full border border-edge px-4 py-2 text-sm text-stone transition hover:border-stone hover:text-bone disabled:opacity-40";

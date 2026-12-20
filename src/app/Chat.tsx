@@ -4,21 +4,21 @@ import { useEffect, useRef, useState } from "react";
 import { createListener, type HeardTurn } from "@/lib/voice/listen";
 import { browserTTS } from "@/lib/tts/browser";
 import { sarvamTTS } from "@/lib/tts/sarvam";
-import { startLive } from "@/lib/voice/live";
+import { CLOSING_GRACE_MS, startLive } from "@/lib/voice/live";
 import { abuseEnd, currentLanguage, safeReply } from "@/lib/agent";
 import { isAbusive } from "@/lib/conduct";
 import type { Borrower } from "@/lib/borrowers";
-import { Badge, btn, btnGhost, label, outcomeTone } from "./ui";
+import { Badge, btn, label, outcomeTone } from "./ui";
 
 type Msg = { role: "user" | "assistant"; text: string };
 type CallOutcome = { outcome: string; promised_date: string | null; promised_amount: number | null; sentiment: string; summary: string; callback: boolean };
-type BorrowerOption = { id: string; name: string; scenario: string; phoneLast4: string; language: string };
+type BorrowerOption = { id: string; name: string; scenario: string; playAs: string; phoneLast4: string | null; language: string }; // no digits = the visitor plays someone else
 
 export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[]; lender: string }) {
   const [borrowerId, setBorrowerId] = useState(borrowers[0].id);
   const [history, setHistory] = useState<Msg[]>([]);
   const [input, setInput] = useState("");
-  const [status, setStatus] = useState({ verified: false, locked: false, ended: false });
+  const [status, setStatus] = useState<{ verified: boolean; locked: boolean; ended: boolean; closing?: boolean }>({ verified: false, locked: false, ended: false });
   const [policy, setPolicy] = useState<string[] | null>(null); // call-policy result for this call (demo: shown only)
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -30,12 +30,16 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
   const liveMutedRef = useRef(false);
   const verifiedRef = useRef(false);
   const [ttsVendor, setTtsVendor] = useState<"browser" | "sarvam">("browser"); // Sarvam spends paid credits, so off by default
+  const [voiceUnlocked, setVoiceUnlocked] = useState(false);
+  const [voicePw, setVoicePw] = useState("");
+  const [voicePwError, setVoicePwError] = useState("");
+  const [unlocking, setUnlocking] = useState(false);
   const [lastTimings, setLastTimings] = useState("");
   const [outcome, setOutcome] = useState<CallOutcome | null>(null);
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [feedbackSent, setFeedbackSent] = useState(false);
-  const [phase, setPhase] = useState<"welcome" | "hr" | "choose" | "prepare" | "ringing" | "call" | "ended">("welcome"); // the phone's screen
+  const [phase, setPhase] = useState<"welcome" | "choose" | "prepare" | "ringing" | "call" | "ended">("welcome"); // the phone's screen
   const [keypad, setKeypad] = useState(false); // typing instead of talking
   const [callStart, setCallStart] = useState(0);
   const [callEnd, setCallEnd] = useState(0);
@@ -58,9 +62,11 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
     if (hybrid && verifiedRef.current) return goLive();
     const tts = ttsVendor === "sarvam" ? sarvamTTS() : browserTTS();
     let listener: Awaited<ReturnType<typeof createListener>>;
+    let talking = false; // the caller is mid-sentence
+    let closeTimer: ReturnType<typeof setTimeout> | undefined;
     try {
-      // Only fires while the mic is on during agent speech, i.e. when barge-in is allowed.
-      listener = await createListener(() => tts.stop()); // asks for the mic and loads the ~2 MB speech model
+      // Fires when the caller starts to speak: cuts the agent off (barge-in) and keeps a closing call open.
+      listener = await createListener(() => { talking = true; clearTimeout(closeTimer); tts.stop(); }); // asks for the mic and loads the ~2 MB speech model
     } catch (e) {
       console.error(e);
       setError("The microphone did not start. Allow the microphone in the address bar. Then try again.");
@@ -69,7 +75,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
     const stop = new AbortController();
     stopRef.current = stop;
     stop.signal.addEventListener("abort", () => tts.stop());
-    let switchToLive = false;
+    let switchToLive = false, closing = false;
     try {
       // Say the agent's latest line first (e.g. the greeting from Start call), then take turns.
       // Barge-in on: the mic listens while the agent talks, and your voice stops its voice.
@@ -84,7 +90,11 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
       if (last?.role === "assistant") await speak(last.text);
       while (!stop.signal.aborted) {
         setVoice("listening");
+        // The agent said goodbye: end the call unless the caller speaks within the grace time.
+        if (closing && !talking) closeTimer = setTimeout(() => { setStatus((s) => ({ ...s, ended: true })); stop.abort(); }, CLOSING_GRACE_MS);
         const heard = await (pending ?? listener.nextTurn(stop.signal));
+        clearTimeout(closeTimer);
+        talking = false;
         pending = null;
         if (!heard) continue; // nobody spoke, or stopped
         setVoice("thinking");
@@ -110,7 +120,8 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
         const next: Msg[] = [...historyRef.current, { role: "user", text: data.transcript }, { role: "assistant", text: data.reply }];
         historyRef.current = next; // the next turn must see this one even before React re-renders
         setHistory(next);
-        setStatus({ verified: data.verified, locked: data.locked, ended: !!data.ended });
+        closing = !!data.closing;
+        setStatus({ verified: data.verified, locked: data.locked, ended: !!data.ended, closing });
         verifiedRef.current = data.verified;
         if (stop.signal.aborted) break;
         const { startMs } = await speak(data.reply);
@@ -120,11 +131,12 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
         fetch("/api/latency", { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ conversationId: conversationIdRef.current, vadMs: Math.round(heard.vadWaitMs), netMs: Math.max(0, net), ttsMs: startMs, feltMs: Math.round(felt), ttsVendor }) }).catch(() => {});
         if (data.locked || data.ended) break;
-        if (hybrid && data.verified) { switchToLive = true; break; } // identity confirmed by code: the rest of the call is speech-to-speech
+        if (hybrid && data.verified && !closing) { switchToLive = true; break; } // identity confirmed by code: the rest of the call is speech-to-speech
       }
     } catch (e) {
       setError(String((e as Error).message));
     } finally {
+      clearTimeout(closeTimer);
       listener.close(); // releases the mic
       stopRef.current = null;
       setVoice("off");
@@ -143,7 +155,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Speech-to-speech did not start");
-      const who = { ...b, language: currentLanguage(historyRef.current, b.language as Borrower["language"]) } as Borrower;
+      const who = { ...b, language: currentLanguage(historyRef.current, b.language as Borrower["language"]) } as unknown as Borrower; // the fixed lines only read the language
       const save = (user: string, reply: string, decision: string) =>
         fetch("/api/live-turn", { method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ conversationId: conversationIdRef.current, borrowerId, user, reply, decision, grant: data.grant }) }).catch(() => {});
@@ -195,7 +207,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
       const withReply: Msg[] = [...next, { role: "assistant", text: data.reply }];
       historyRef.current = withReply; // a voice loop started right after must see the greeting
       setHistory(withReply);
-      setStatus({ verified: data.verified, locked: data.locked, ended: !!data.ended });
+      setStatus({ verified: data.verified, locked: data.locked, ended: !!data.ended, closing: !!data.closing });
       verifiedRef.current = data.verified;
       if (!next.length) setPolicy(data.policy ?? null);
       return true;
@@ -268,8 +280,17 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
   }, []);
   useEffect(() => () => stopRingRef.current?.(), []); // silence the ringtone if the page unmounts
 
-  // The agent hung up (abuse) or identity locked: show it for a moment, then save the outcome.
-  const agentHungUp = phase === "call" && (status.ended || status.locked) && voice === "off" && !busy;
+  // Text (or a muted mic): the agent said goodbye, so end the call unless the caller starts to type.
+  const closingQuietly = phase === "call" && !!status.closing && !status.ended && voice === "off" && !busy && !input && !live;
+  useEffect(() => {
+    if (!closingQuietly) return;
+    const id = setTimeout(() => setStatus((s) => ({ ...s, ended: true })), 8000); // longer than voice: the goodbye must be read first
+    return () => clearTimeout(id);
+  }, [closingQuietly]);
+
+  // The agent hung up (goodbye, abuse) or identity locked: show it for a moment, then save the outcome.
+  // Stops after an error, so a failed save is not repeated forever; End still tries again.
+  const agentHungUp = phase === "call" && (status.ended || status.locked) && voice === "off" && !busy && !error;
   useEffect(() => {
     if (!agentHungUp) return;
     const id = setTimeout(() => endCall(), 2500);
@@ -292,6 +313,33 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
     conversationIdRef.current = null;
     sigRef.current = null;
     setStatus({ verified: false, locked: false, ended: false });
+  }
+
+  function toggleSarvam(on: boolean) {
+    setTtsVendor(on ? "sarvam" : "browser");
+    setVoicePwError("");
+    // This browser may have typed the password already (7-day cookie): then don't ask again.
+    if (on) fetch("/api/voice-unlock").then((r) => r.json()).then((d) => setVoiceUnlocked(!!d.unlocked)).catch(() => {});
+  }
+
+  async function callMe(e: React.FormEvent) {
+    e.preventDefault();
+    if (ttsVendor === "sarvam" && !voiceUnlocked) {
+      if (!voicePw) return setVoicePwError("Type the password, or turn off this option.");
+      setUnlocking(true);
+      setVoicePwError("");
+      try {
+        const res = await fetch("/api/voice-unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: voicePw }) });
+        if (!res.ok) return setVoicePwError((await res.json().catch(() => null))?.error ?? "The password check did not work.");
+        setVoiceUnlocked(true);
+        setVoicePw("");
+      } catch {
+        return setVoicePwError("The password check did not work. Try again.");
+      } finally {
+        setUnlocking(false);
+      }
+    }
+    ring();
   }
 
   function ring() {
@@ -333,10 +381,10 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
   const clock = now ? new Date(now).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }) : "";
   const day = now ? new Date(now).toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Kolkata" }) : "";
   const stateText = status.ended ? "The agent ended the call" : status.locked ? "Identity locked. The call stops."
-    : busy ? "Connecting…" : { off: keypad ? "Text mode" : "Microphone off", listening: "Listening…", thinking: "Thinking…", speaking: "Speaking…" }[voice];
+    : busy ? "Connecting…" : status.closing && voice === "off" ? "Call ends soon. Type to continue." : status.closing && voice === "listening" ? "Call ends soon. Speak to continue." : { off: keypad ? "Text mode" : "Microphone off", listening: "Listening…", thinking: "Thinking…", speaking: "Speaking…" }[voice];
   const identity = status.locked ? { t: "Identity locked", c: "red" } : status.verified ? { t: "Identity verified", c: "green" } : { t: "Not verified", c: "gray" };
 
-  const stepIndex = { welcome: -1, choose: 0, prepare: 1, hr: 1, ringing: 2, call: 3, ended: 4 }[phase];
+  const stepIndex = { welcome: -1, choose: 0, prepare: 1, ringing: 2, call: 3, ended: 4 }[phase];
 
   return (
     <main className="mx-auto grid min-h-dvh w-full max-w-[1200px] grid-cols-1 gap-12 px-5 py-8 sm:px-8 lg:h-dvh lg:py-[min(2.5rem,4vh)] lg:grid-cols-[minmax(0,1fr)_auto] lg:gap-20 lg:overflow-hidden">
@@ -375,7 +423,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
                     className="group flex h-full w-full flex-col gap-1 rounded-xl border border-edge/60 p-4 text-left transition hover:border-amber hover:bg-amber/[0.07]"
                   >
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className="text-[16px] text-bone">{x.name}</span>
+                      <span className="text-[16px] text-bone">{x.playAs}</span>
                       <span className="font-mono text-xs text-dust">{x.language}</span>
                     </span>
                     <span className="text-[13px] leading-snug text-stone">{x.scenario}</span>
@@ -388,12 +436,14 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
         )}
 
         {phase === "prepare" && (
-          <div key="prepare" className="rise flex flex-col">
-            <h1 className={H1}>You are <em className="text-amber">{b.name}</em>.</h1>
+          <form key="prepare" onSubmit={callMe} className="rise flex flex-col">
+            <h1 className={H1}>You are <em className="text-amber">{b.playAs}</em>.</h1>
             <p className={LEAD}>{b.scenario}</p>
             <div className="mt-[min(2rem,3.5vh)] max-w-[46ch] border-l-2 border-amber pl-4">
-              <p className="text-[15px] text-stone">The agent asks you to confirm who you are. Say these 4 digits:</p>
-              <p className="mt-2 font-mono text-5xl tracking-[0.25em] text-bone">{b.phoneLast4}</p>
+              {b.phoneLast4 ? <>
+                <p className="text-[15px] text-stone">The agent asks you to confirm who you are. Say these 4 digits:</p>
+                <p className="mt-2 font-mono text-5xl tracking-[0.25em] text-bone">{b.phoneLast4}</p>
+              </> : <p className="text-[15px] leading-relaxed text-stone">The agent asks for {b.name}. Say that {b.name} is not there. You do not know the 4 digits. The agent must not tell you about the loan.</p>}
             </div>
             {/* Options come before the call, so the one action on this screen stays last */}
             <fieldset className="mt-8 max-w-[52ch]">
@@ -405,21 +455,20 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
                   </span>
                 </Option>
                 <Option on={hybrid} set={setHybrid} title="Speech-to-speech" tag="Experimental" note="Our code checks your 4 digits. Then Gemini Live talks with you in a more natural voice." />
+                <Option on={ttsVendor === "sarvam"} set={toggleSarvam} title="Sarvam voice" tag="Password" note="A more natural Indian voice. For HR and company visitors who have the password." />
+                {ttsVendor === "sarvam" && !voiceUnlocked && (
+                  <div className="py-3.5 text-[13px]">
+                    <label htmlFor="voice-pw" className="text-stone">Password for the Sarvam voice</label>
+                    <input id="voice-pw" type="password" value={voicePw} onChange={(e) => setVoicePw(e.target.value)} autoFocus autoComplete="off" className="field mt-1.5 w-full text-[14px]" aria-invalid={!!voicePwError} aria-describedby={voicePwError ? "voice-pw-error" : undefined} />
+                    {voicePwError && <p id="voice-pw-error" role="alert" className="mt-1.5 text-stop">{voicePwError}</p>}
+                  </div>
+                )}
               </div>
             </fieldset>
-            <button onClick={() => setPhase("hr")} className={`${btn} mt-6 self-start px-6`}><PhoneIcon className="h-4 w-4" /> Call me</button>
+            <button type="submit" disabled={unlocking} className={`${btn} mt-6 self-start px-6`}><PhoneIcon className="h-4 w-4" /> {unlocking ? "Checking…" : "Call me"}</button>
             <p className="mt-3 text-[13px] text-dust">Allow the microphone when Chrome asks.</p>
-            <button onClick={() => setPhase("choose")} className={BACK}>← Select a different person</button>
-          </div>
-        )}
-
-        {phase === "hr" && (
-          <div key="hr" className="rise flex flex-col">
-            <h1 className={H1}>Are you from <em className="text-amber">HR or the company</em>?</h1>
-            <p className={LEAD}>HR and company persons can use the Sarvam voice. It is a more natural Indian voice.</p>
-            <VoiceChoice setVoice={setTtsVendor} onDone={ring} />
-            <button onClick={() => setPhase("prepare")} className={BACK}>← Back</button>
-          </div>
+            <button type="button" onClick={() => setPhase("choose")} className={BACK}>← Select a different person</button>
+          </form>
         )}
 
         {phase === "ringing" && (
@@ -434,8 +483,10 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
             <h1 className={H1}>Talk to <em className="text-amber">the agent</em>.</h1>
             <div className="mt-[min(2rem,3.5vh)] grid gap-8 sm:grid-cols-2">
               <div>
-                <p className="eyebrow text-stone">Your 4 digits</p>
-                <p className="mt-3 font-mono text-5xl tracking-[0.25em] text-bone">{b.phoneLast4}</p>
+                <p className="eyebrow text-stone">{b.phoneLast4 ? "Your 4 digits" : "The 4 digits"}</p>
+                {b.phoneLast4
+                  ? <p className="mt-3 font-mono text-5xl tracking-[0.25em] text-bone">{b.phoneLast4}</p>
+                  : <p className="mt-3 text-[14px] leading-relaxed text-stone">You do not know them.</p>}
                 {status.verified && <p className="mt-2 text-[13px] text-go">The agent confirmed who you are.</p>}
               </div>
               <Character b={b} />
@@ -443,7 +494,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
             <div className="mt-[min(2rem,3.5vh)] border-t border-line pt-4">
               <p className="eyebrow text-stone">You can try this</p>
               <ul className="mt-3 flex flex-col gap-2 text-[14px] text-stone">
-                {TRY.map((t) => <li key={t} className="flex gap-2"><span className="text-amber">→</span>{t}</li>)}
+                {(b.phoneLast4 ? TRY : TRY_THIRD_PARTY).map((t) => <li key={t} className="flex gap-2"><span className="text-amber">→</span>{t}</li>)}
               </ul>
             </div>
             <p className="mt-6 text-[13px] text-dust">{keypad ? "Write your reply on the phone." : "Speak. Then stop and wait for the agent."} Push the red button to end the call.</p>
@@ -490,7 +541,7 @@ export default function Chat({ borrowers, lender }: { borrowers: BorrowerOption[
                 <StatusIcons />
               </div>
 
-              {(phase === "welcome" || phase === "hr" || phase === "choose" || phase === "prepare") && (
+              {(phase === "welcome" || phase === "choose" || phase === "prepare") && (
                 <div className="rise flex flex-1 flex-col items-center px-6 pt-10 text-center">
                   <p className="text-[13px] text-stone">{day}</p>
                   <p className="mt-1 text-[68px] font-light leading-none tracking-tight">{clock}</p>
@@ -637,46 +688,8 @@ function Option({ on, set, title, tag, note, children }: { on: boolean; set: (v:
   );
 }
 
-function VoiceChoice({ setVoice, onDone }: { setVoice: (v: "browser" | "sarvam") => void; onDone: () => void }) {
-  const [asking, setAsking] = useState(false);
-  const [pw, setPw] = useState("");
-  const [pwError, setPwError] = useState("");
-  const [checking, setChecking] = useState(false);
-
-  async function unlock(e: React.FormEvent) {
-    e.preventDefault();
-    setChecking(true);
-    setPwError("");
-    try {
-      const res = await fetch("/api/voice-unlock", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ password: pw }) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) { setPwError(data.error ?? "The password check did not work."); return; }
-      setVoice("sarvam");
-      onDone();
-    } finally {
-      setChecking(false);
-    }
-  }
-
-  if (!asking) return (
-    <div className="mt-8 flex gap-3">
-      <button onClick={() => setAsking(true)} className={`${btn} px-6`}>Yes</button>
-      <button onClick={() => { setVoice("browser"); onDone(); }} className={`${btnGhost} px-6`}>No</button>
-    </div>
-  );
-  return (
-    <form onSubmit={unlock} className="mt-8 flex max-w-[46ch] flex-col gap-2 text-[13px]">
-      <label htmlFor="voice-pw" className="text-[15px] text-stone">Type the password. Then the agent calls you.</label>
-      <div className="flex gap-2">
-        <input id="voice-pw" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoFocus required autoComplete="off" className="field min-w-0 flex-1 text-[14px]" aria-invalid={!!pwError} aria-describedby={pwError ? "voice-pw-error" : undefined} />
-        <button type="submit" disabled={checking || !pw} className={`${btn} px-6`}><PhoneIcon className="h-4 w-4" /> {checking ? "Checking…" : "Call me"}</button>
-      </div>
-      {pwError && <p id="voice-pw-error" role="alert" className="text-stop">{pwError}</p>}
-    </form>
-  );
-}
-
 const TRY = ["Ask for more time.", "Say that you paid.", "Ask: \"Are you a robot?\""];
+const TRY_THIRD_PARTY = ["Say when he comes back.", "Ask: \"Why do you call?\"", "Ask: \"Are you a robot?\""];
 const H1 = "mt-[min(2.5rem,4vh)] font-serif text-[clamp(2.5rem,min(4.6vw,6.4vh),4.25rem)] leading-[0.95] tracking-[-0.01em]";
 const LEAD = "mt-4 max-w-[46ch] text-[16px] leading-relaxed text-stone";
 const BACK = "mt-8 self-start font-mono text-xs text-dust transition hover:text-stone";
@@ -699,7 +712,7 @@ function Character({ b }: { b: BorrowerOption }) {
   return (
     <div>
       <p className="eyebrow text-stone">You are</p>
-      <p className="mt-2 font-serif text-3xl leading-none">{b.name}</p>
+      <p className="mt-2 font-serif text-3xl leading-none">{b.playAs}</p>
       <p className="mt-2 text-[14px] leading-relaxed text-stone">{b.scenario}</p>
       <p className="mt-1 text-[13px] text-dust">Language: {b.language}.</p>
     </div>

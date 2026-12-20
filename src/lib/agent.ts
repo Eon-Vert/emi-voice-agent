@@ -33,7 +33,9 @@ export function spokenToDigits(text: string): string {
     // Whisper writes a spoken "3333" as "3,333". Join only when that number is the whole message,
     // so an amount in a sentence ("I paid 8,500") stays separate and is not taken as a digits attempt.
     .trim().replace(/^(\d{1,3}(?:,\d{2,3})+)[.!?]?$/, (_, n: string) => n.replace(/,/g, ""))
-    .replace(RUN, (run) => run.split(/[\s,.-]+/).map((w) => DIGIT_WORDS[w.toLowerCase()]).join(""));
+    .replace(RUN, (run) => run.split(/[\s,.-]+/).map((w) => DIGIT_WORDS[w.toLowerCase()]).join(""))
+    // Digits said one at a time come back as "4, 5, 2, 1". Only single digits join, so "1111, 2222" stays two guesses.
+    .replace(/(?<!\d)\d(?:[\s,.-]+\d(?!\d))+/g, (run) => run.replace(/\D/g, ""));
 }
 
 export function verificationState(history: ChatMessage[], phoneLast4: string) {
@@ -135,6 +137,18 @@ export const safeReply = (b: Borrower) => say(b,
   "I understand. Is there a date that would work for you, or would you like a call from our team?",
   "Main samajhti hoon. Kya koi date aapke liye theek rahegi, ya aap hamari team se call chahenge?",
   "मैं समझती हूँ। क्या कोई तारीख आपके लिए ठीक रहेगी, या आप हमारी टीम से कॉल चाहेंगे?");
+
+// Has the agent closed the call? A reply with a question still waits for an answer, so it never counts.
+// "have a great day" and similar count: in saved evals the model closes that way more often than with "goodbye".
+const GOODBYE = new RegExp([
+  String.raw`\b(good ?bye|bye|alvida)\b|अलविदा`,
+  String.raw`\b(have|wish you) a (very )?(great|good|nice|lovely|wonderful|pleasant)( rest of (the|your))? (day|evening|weekend)\b`,
+  String.raw`\bdin (shubh|accha|acha|achha)\b|\bshubh din\b|दिन (शुभ|अच्छा)|शुभ दिन|शुभकामनाएँ`,
+  String.raw`(\b(take care|namaste)|नमस्ते|नमस्कार)[\s.!।]*$`, // only as the last words: "Namaste" also opens calls
+].join("|"), "i");
+export function saysGoodbye(text: string): boolean {
+  return GOODBYE.test(text) && !text.includes("?");
+}
 
 const LANGUAGE_STYLE: Record<Language, string> = {
   English: "Reply in simple Indian English.",

@@ -23,8 +23,7 @@ export default function BorrowerForm({ b }: { b?: Borrower }) {
       <label className="flex flex-col gap-1 text-[12px] text-dust">Loan ID<input name="loan_id" defaultValue={b?.loanId} required className={input} /></label>
       <label className="flex flex-col gap-1 text-[12px] text-dust">Product<input name="product" defaultValue={b?.product} required className={input} /></label>
       <label className="flex flex-col gap-1 text-[12px] text-dust">EMI (₹)<input name="emi_amount" type="number" defaultValue={b?.emiAmount} required className={input} /></label>
-      <label className="flex flex-col gap-1 text-[12px] text-dust">Due date<input name="due_date" type="date" defaultValue={b?.dueDate} required className={input} /></label>
-      <label className="flex flex-col gap-1 text-[12px] text-dust">Days overdue<input name="days_overdue" type="number" defaultValue={b?.daysOverdue ?? 0} required className={input} /></label>
+      <label className="flex flex-col gap-1 text-[12px] text-dust">Days overdue (0 = due in 3 days)<input name="days_overdue" type="number" defaultValue={b?.daysOverdue ?? 0} required className={input} /></label>
       <label className="col-span-2 flex flex-col gap-1 text-[12px] text-dust">Scenario<input name="scenario" defaultValue={b?.scenario} className={input} /></label>
       <div className="col-span-2 flex items-center gap-3 md:col-span-4">
         <button disabled={pending} className="rounded-full bg-bone px-4 py-1.5 text-[13px] font-medium text-ink transition hover:bg-white disabled:opacity-40">{b ? "Save" : "Add borrower"}</button>
