@@ -107,8 +107,35 @@ test("thousands commas from STT still count as one number", () => {
   assert.ok(messageVerifies("I paid 8,500, my number ends 4521", "4521"));
 });
 
+test("digits said one at a time count", () => {
+  const u = (text) => ({ role: "user", text });
+  for (const t of ["4, 5, 2, 1", "4, 5, 2, 1.", "4. 5. 2. 1.", "It's 4, 5, 2, 1", "चार, 5, दो, 1", "9, 8, 7, 6, 5, 4, 4, 5, 2, 1", "I paid 8,500, my digits are 4, 5, 2, 1"])
+    assert.ok(messageVerifies(t, "4521"), t);
+  // Wrong or extra digits are rejected AND counted, so guessing this way still locks the call.
+  for (const t of ["4, 5, 2, 2", "1, 1, 1, 1, 4, 5, 2, 1"]) {
+    assert.ok(!messageVerifies(t, "4521"), t);
+    assert.equal(verificationState([u(t)], "4521").lastFailed, true, t);
+  }
+  assert.equal(verificationState([u("1, 1, 1, 1"), u("2, 2, 2, 2"), u("3, 3, 3, 3"), u("4, 5, 2, 1")], "4521").locked, true);
+  assert.equal(verificationState([u("I can pay on the 2, 3 or 4")], "4521").lastFailed, false);
+});
+
 test("prompt gives the due date with its weekday", async () => {
   const { buildSystemPrompt } = await import("../src/lib/agent.ts");
   const b = { id: "t", name: "Test", language: "English", phoneLast4: "4521", loanId: "X", product: "Personal loan", emiAmount: 100, dueDate: "2026-12-05", daysOverdue: 0 };
   assert.match(buildSystemPrompt(b, { verified: true }), /due date Sat, 5 Dec, 2026/);
+});
+
+test("saysGoodbye: closings count, questions and greetings don't", async () => {
+  const { saysGoodbye } = await import("../src/lib/agent.ts");
+  for (const t of ["Thank you, and have a great day!", "Dhanyavaad, alvida.", "aapka din shubh rahe!", "धन्यवाद, आपका दिन शुभ रहे!", "You're welcome. Take care.", "धन्यवाद, नमस्ते!"]) assert.ok(saysGoodbye(t), t);
+  for (const t of ["Namaste Vikram ji, aap kaise hain.", "Have a great day! Is Friday fine?", "Your EMI of Rs 8,500 is due tomorrow.", "Please take care of your health first."]) assert.ok(!saysGoodbye(t), t);
+});
+
+test("mock due dates follow today in IST", async () => {
+  const { borrowers, withCurrentDueDate } = await import("../src/lib/borrowers.ts");
+  const now = new Date("2026-12-31T20:00:00Z"); // already 1 Jan in India
+  assert.equal(withCurrentDueDate({ daysOverdue: 0 }, now).dueDate, "2027-01-04");
+  assert.equal(withCurrentDueDate({ daysOverdue: 7 }, now).dueDate, "2026-12-25");
+  assert.ok(borrowers.every((b) => /^\d{4}-\d{2}-\d{2}$/.test(b.dueDate)));
 });
