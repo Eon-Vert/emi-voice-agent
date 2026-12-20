@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { listBorrowers, sql } from "@/lib/db";
 import BorrowerForm from "./BorrowerForm";
@@ -6,8 +7,10 @@ import { Badge, label, outcomeTone } from "../ui";
 
 // Admin: last-30-day figures, recent calls with outcomes and observability, then borrower profiles.
 // Behind SITE_PASSWORD + ADMIN_PASSWORD (proxy.ts).
+// Every query waits for connection() (Borrowers: inside listBorrowers), so `next build` never queries the database (previews have none).
 
 async function Stats() {
+  await connection();
   const [[t], mix] = await Promise.all([
     sql`SELECT count(*)::int AS calls,
         count(o.conversation_id)::int AS ended,
@@ -60,6 +63,7 @@ async function Stats() {
 const BAR: Record<string, string> = { green: "bg-go", red: "bg-stop", amber: "bg-amber", blue: "bg-sky-400", gray: "bg-dust" };
 
 async function Calls() {
+  await connection();
   const calls = await sql`SELECT c.id, c.borrower_id, b.name, c.mode, c.started_at, o.outcome, o.sentiment, o.summary,
       (SELECT count(*) FROM turns t WHERE t.conversation_id = c.id)::int AS turns,
       (SELECT round(avg(t.llm_ms))::int FROM turns t WHERE t.conversation_id = c.id) AS avg_llm_ms,

@@ -1,4 +1,5 @@
 import { neon } from "@neondatabase/serverless";
+import { connection } from "next/server";
 import { withCurrentDueDate, type Borrower } from "@/lib/borrowers";
 import { callPolicy } from "@/lib/policy";
 
@@ -56,6 +57,7 @@ const BORROWER_COLUMNS = `id, name, phone_last4 AS "phoneLast4", to_char(date_of
   loan_id AS "loanId", product, emi_amount AS "emiAmount", days_overdue AS "daysOverdue", scenario`; // constant text, no user input
 
 export async function listBorrowers() {
+  await connection(); // only on a real request, never at build time
   const rows = (await sql.query(`SELECT ${BORROWER_COLUMNS} FROM borrowers ORDER BY id`)) as Omit<Borrower, "dueDate">[];
   return rows.map((b) => withCurrentDueDate(b));
 }
